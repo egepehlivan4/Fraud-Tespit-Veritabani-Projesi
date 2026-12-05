@@ -754,13 +754,14 @@ BEGIN
 
     PERFORM set_config('app.kullanici_id', p_kullanici_id::TEXT, TRUE);
 
-    UPDATE alarm
-    SET musteri_teyit = p_onay,
-        durum = CASE WHEN p_onay THEN 'TEMIZ' ELSE 'FRAUD' END,
-        karar_veren_id = p_kullanici_id, karar_tarihi = NOW()
-    WHERE id = p_alarm_id;
-
-    IF NOT p_onay THEN
+    IF p_onay THEN
+        UPDATE alarm SET musteri_teyit = TRUE, durum = 'TEMIZ',
+               karar_veren_id = p_kullanici_id, karar_tarihi = NOW()
+        WHERE id = p_alarm_id;
+    ELSE
+        UPDATE alarm SET musteri_teyit = FALSE, durum = 'FRAUD',
+               karar_veren_id = p_kullanici_id, karar_tarihi = NOW()
+        WHERE id = p_alarm_id;
         PERFORM fn_fraud_sonucu_uygula(v_islem_id);
     END IF;
 END;
