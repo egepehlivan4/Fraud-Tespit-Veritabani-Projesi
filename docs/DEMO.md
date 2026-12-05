@@ -40,7 +40,7 @@ yapabilirsiniz. Tüm şifreler **1234**.
     simülatörün 80 TL'si + 90 TL = **3 işlem** ≥ eşik 3. Bu kural **adım sırasına bağlıdır**: 1. adımla 2. adım arasında
     10 dakikadan fazla geçerse yalnızca 2 işlem kalır, HIZ tetiklenmez ve puan **75** olur.
   - Ortalamanın üzerinde tutar tetiklenmez (90 TL, Ayşe'nin ortalamasının 5 katından küçük).
-  - **Saat notu:** Demo 00:00–06:00 arasında yapılırsa GECE kuralı da tetiklenir (*Gece saatinde işlem* +20):
+  - **Saat notu:** Demo 00:00–05:59 arasında yapılırsa GECE kuralı da tetiklenir (*Gece saatinde işlem* +20):
     bu adımda puan **125**, 5. adımda **95** olur.
 
 ## 3) Müşteri — bildirim + "Ben yapmadım" (Ayşe)

@@ -5,7 +5,11 @@
 # Kullanım:  scripts/demo-reset.sh  &&  (uygulamayı başlat)  &&  scripts/demo-e2e.sh
 # Temiz veri ister; çalıştıktan sonra veri değişir — sunumdan önce tekrar demo-reset.sh.
 # Çıkış kodu: 0 = tüm kontroller geçti.
+# 06:00–23:59 arasında çalıştırın: gece (saat < 6) GECE kuralı +20 ekler ve 2., 5., 6. adımın puanları değişir.
 set -u
+if [ "$(date +%H)" -lt 6 ]; then
+    echo "Saat $(date +%H:%M): gece GECE kuralı puanları değiştirir (125 / 95). 06:00'dan sonra çalıştırın."; exit 2
+fi
 B=http://localhost:8080
 D=$(mktemp -d)
 HATA=0
@@ -42,8 +46,11 @@ ROZET=$(grep -oE 'class="badge">[0-9]+<' "$D/son.html" | grep -oE '[0-9]+')
 get ayse@demo.com /musteri/bildirimlerim
 tr -d '\n ' < "$D/son.html" > "$D/tek.html"
 TIPLER=$(perl -pe 's#</tr>#</tr>\n#g' "$D/tek.html" | grep '<trclass="okunmamis">' | grep -oE 'rozet-[A-Z_]+' | sed 's/rozet-//' | sort | paste -sd+ -)
+N=$(echo "$TIPLER" | tr + '\n' | grep -c .)
 case "${ROZET:-0}" in
-    1|2|3) if echo "$TIPLER" | grep -q FRAUD_TEYIT; then
+    1|2|3) if [ "$N" != "$ROZET" ]; then
+               echo "FAIL 3 bildirim rozeti $ROZET ama okunmamış satır $N ($TIPLER)"; HATA=1
+           elif echo "$TIPLER" | grep -q FRAUD_TEYIT; then
                echo "ok   3 bildirim rozeti: $ROZET (okunmamış: $TIPLER)"
            else echo "FAIL 3 bildirim rozeti $ROZET ama FRAUD_TEYIT yok (okunmamış: $TIPLER)"; HATA=1; fi ;;
     *)     echo "FAIL 3 bildirim rozeti: '${ROZET:-yok}' (okunmamış: $TIPLER)"; HATA=1 ;;
@@ -92,10 +99,9 @@ bekle "8 log yeni eşik" '&quot;esik&quot;: 6'
 
 # 9) Rapor
 get analist@demo.com /analist/raporlar
-bekle "9 rapor grafiği" 'id="grafik"'
-bekle "9 rapor tablosu" "Alarm Oranı (%)"
+bekle "9 rapor grafiği (sayfa açıldı)" 'id="grafik"'
+bekle "9 rapor tablosu (sayfa açıldı)" "Alarm Oranı (%)"
 tr -d '\n ' < "$D/son.html" > "$D/tek.html"; mv "$D/tek.html" "$D/son.html"
-bekle "9 İzmir/Elektronik alarm 2, fraud 2" '<td>İzmir</td><td>Elektronik</td>'
 grep -oE '<td>İzmir</td><td>Elektronik</td><td>[0-9]+</td><td>2</td><td>2</td>' "$D/son.html" >/dev/null \
     && echo "ok   9 İzmir/Elektronik: Alarm 2, Fraud 2" || { echo "FAIL 9 İzmir/Elektronik sayıları"; HATA=1; }
 
@@ -109,10 +115,14 @@ grep -q '<td>5</td><td>ElifŞahin</td><td>1</td>' "$D/tek.html" && grep -q '<td>
 
 # 11) Harcama grafiği
 get ayse@demo.com /musteri/harcama-profilim
-bekle "11 grafik" 'id="grafik"'
-bekle "11 devam ediyor" "devam ediyor"
-bekle "11 açıklama" "Bu grafik nasıl çalışır?"
-bekle "11 yerel Chart.js" '/js/chart.umd.min.js'
+bekle "11 grafik (sayfa açıldı)" 'id="grafik"'
+bekle "11 açıklama (sayfa açıldı)" "Bu grafik nasıl çalışır?"
+bekle "11 yerel Chart.js (sayfa açıldı)" '/js/chart.umd.min.js'
+# Tooltip metni sayfada hep vardır; bu yüzden controller'ın verdiği değerler aranır:
+# son etiket "... (devam ediyor)" ve kesikli çizgiyi açan devamEdiyor = true.
+tr -d '\n ' < "$D/son.html" > "$D/tek.html"; mv "$D/tek.html" "$D/son.html"
+bekle "11 son ay etiketi" '(devamediyor)"]'
+bekle "11 kesikli çizgi açık" 'vardevamEdiyor=true;'
 
 rm -rf "$D"
 [ $HATA = 0 ] && echo "SONUÇ: tüm kontroller geçti" || echo "SONUÇ: başarısız kontrol var"
