@@ -2,15 +2,19 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Harcama Profilim')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/musteri}">&larr; Ana sayfa</a></p>
-<h2>Harcama Profilim</h2>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Harcama Profilim</h1>
+        <p>Aylık harcamanız, modelin beklentisi ve kişisel üst sınırınız.</p>
+    </div>
+</div>
 
-<p th:if="${hesaplar.isEmpty()}">Henüz bir hesabınız bulunmuyor.</p>
+<p th:if="${hesaplar.isEmpty()}" class="soluk">Henüz bir hesabınız bulunmuyor.</p>
 
-<form th:if="${hesaplar.size() > 1}" method="get" th:action="@{/musteri/harcama-profilim}">
-    <label>Hesap:
+<form class="filtre" th:if="${hesaplar.size() > 1}" method="get" th:action="@{/musteri/harcama-profilim}">
+    <label>Hesap
         <select name="hesapId" onchange="this.form.submit()">
             <option th:each="h : ${hesaplar}" th:value="${h.id()}" th:text="${h.iban()}"
                     th:selected="${h.id() == secilenHesapId}"></option>
@@ -18,14 +22,12 @@
     </label>
 </form>
 
-<canvas id="grafik" th:if="${!hesaplar.isEmpty()}" width="700" height="350"></canvas>
+<div class="grafik" th:if="${!hesaplar.isEmpty()}"><canvas id="grafik"></canvas></div>
 
-<p class="not" th:if="${sonAyDevamEdiyor}">
-    <em>Bu ay henüz tamamlanmadı (kesikli çizgi) — ay sonuna kadar değer değişebilir.</em>
-</p>
+<p class="soluk kucuk" th:if="${sonAyDevamEdiyor}">Bu ay henüz tamamlanmadı (kesikli çizgi); ay sonuna kadar değer değişebilir.</p>
 
-<div class="aciklama" th:if="${!hesaplar.isEmpty()}">
-    <strong>Bu grafik nasıl çalışır?</strong>
+<div class="aciklama bolum" th:if="${!hesaplar.isEmpty()}">
+    <h2>Bu grafik nasıl çalışır?</h2>
     <p>Her ayın sonunda sistem, o ayın gerçek toplam harcamasını modele öğretir:
     <em>yeni beklenti = eski beklenti + öğrenme payı × (gerçek − eski beklenti)</em>.
     Yani bir ay beklentiden fazla/az harcarsanız, bir sonraki ayın beklentisi o yöne doğru
@@ -37,9 +39,16 @@
 <script th:if="${!hesaplar.isEmpty()}" th:src="@{/js/chart.umd.min.js}"></script>
 <script th:if="${!hesaplar.isEmpty()}" th:inline="javascript">
 /*<![CDATA[*/
-// Renkler ortak CSS'teki değişkenlerden okunur (static/css/app.css :root)
+// Renkler ortak CSS'teki değişkenlerden okunur (static/css/app.css :root):
+// tek vurgu rengi + gri; ızgara çok soluk, efsane sade.
 var css = getComputedStyle(document.documentElement);
 function renk(ad) { return css.getPropertyValue(ad).trim(); }
+Chart.defaults.font.family = css.getPropertyValue('--font');
+Chart.defaults.font.size = 12;
+Chart.defaults.color = renk('--g-500');
+Chart.defaults.borderColor = renk('--g-100');
+Chart.defaults.plugins.legend.labels.boxWidth = 12;
+Chart.defaults.plugins.legend.labels.boxHeight = 2;
 var etiketler = /*[[${etiketler}]]*/ [];
 var gercek = /*[[${gercekDizi}]]*/ [];
 var beklenen = /*[[${beklenenDizi}]]*/ [];
@@ -55,22 +64,29 @@ new Chart(document.getElementById('grafik'), {
             {
                 label: 'Gerçek',
                 data: gercek,
-                borderColor: renk('--lacivert'),
-                backgroundColor: renk('--lacivert'),
+                borderColor: renk('--vurgu'),
+                backgroundColor: renk('--vurgu'),
+                borderWidth: 2,
                 segment: {
                     borderDash: ctx => (devamEdiyor && ctx.p1DataIndex === sonIndex) ? [6, 6] : undefined
                 },
-                pointRadius: ctx => (devamEdiyor && ctx.dataIndex === sonIndex) ? 6 : 3,
-                pointBackgroundColor: ctx => (devamEdiyor && ctx.dataIndex === sonIndex) ? renk('--kart') : renk('--lacivert'),
-                pointBorderColor: renk('--lacivert'),
-                pointBorderWidth: 2
+                pointRadius: ctx => (devamEdiyor && ctx.dataIndex === sonIndex) ? 4 : 2,
+                pointBackgroundColor: ctx => (devamEdiyor && ctx.dataIndex === sonIndex) ? renk('--g-0') : renk('--vurgu'),
+                pointBorderColor: renk('--vurgu'),
+                pointBorderWidth: 1.5
             },
-            { label: 'Beklenen', data: beklenen, borderColor: renk('--zumrut'), borderDash: [4, 4] },
-            { label: 'Üst Sınır', data: ustSinir, borderColor: renk('--kirmizi'), borderDash: [2, 2] }
+            { label: 'Beklenen', data: beklenen, borderColor: renk('--g-400'), backgroundColor: renk('--g-400'),
+              borderWidth: 1.5, borderDash: [4, 4], pointRadius: 0 },
+            { label: 'Üst Sınır', data: ustSinir, borderColor: renk('--g-600'), backgroundColor: renk('--g-600'),
+              borderWidth: 1, pointRadius: 0 }
         ]
     },
     options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
         plugins: {
+            legend: { align: 'start' },
             tooltip: {
                 callbacks: {
                     afterBody: ctx => (devamEdiyor && ctx[0].dataIndex === sonIndex)
@@ -78,7 +94,10 @@ new Chart(document.getElementById('grafik'), {
                 }
             }
         },
-        scales: { y: { beginAtZero: true } }
+        scales: {
+            x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: false } },
+            y: { beginAtZero: true, border: { display: false } }
+        }
     }
 });
 /*]]>*/

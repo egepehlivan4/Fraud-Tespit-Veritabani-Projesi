@@ -2,22 +2,27 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Kullanıcı Yönetimi')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/admin}">&larr; Admin ana sayfa</a></p>
-<h2>Kullanıcı Yönetimi</h2>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Kullanıcı Yönetimi</h1>
+        <p>Başka kayıtlarla ilişkili bir kullanıcı silinemez; silmek istendiğinde pasif yapılır.</p>
+    </div>
+    <div class="aksiyon"><a class="dugme birincil" th:href="@{/admin/kullanicilar/yeni}"><svg th:replace="~{fragments/layout :: ikon('plus')}"></svg>Yeni kullanıcı</a></div>
+</div>
 
 <div th:replace="~{fragments/layout :: flash}"></div>
 
 <form class="filtre" method="get" th:action="@{/admin/kullanicilar}">
-    <label>Rol:
+    <label>Rol
         <select name="rol">
             <option value="" th:selected="${secilenRol == null}">Hepsi</option>
             <option th:each="r : ${roller}" th:value="${r.ad()}" th:text="${r.ad()}"
                     th:selected="${r.ad() == secilenRol}"></option>
         </select>
     </label>
-    <label>Durum:
+    <label>Durum
         <select name="aktif">
             <option value="" th:selected="${secilenAktif == null}">Hepsi</option>
             <option value="true" th:selected="${secilenAktif == 'true'}">Aktif</option>
@@ -27,28 +32,23 @@
     <button type="submit">Filtrele</button>
 </form>
 
-<p><a th:href="@{/admin/kullanicilar/yeni}">+ Yeni kullanıcı ekle</a></p>
-
 <table>
-    <tr>
-        <th>Id</th><th>Ad Soyad</th><th>Email</th><th>Rol</th><th>Durum</th><th>İşlemler</th>
-    </tr>
+    <tr><th>Id</th><th>Ad Soyad</th><th>Email</th><th>Rol</th><th>Durum</th><th></th></tr>
     <tr th:each="k : ${kullanicilar}" th:class="${k.aktif()} ? '' : 'pasif'">
         <td th:text="${k.id()}"></td>
         <td th:text="${k.adSoyad()}"></td>
         <td th:text="${k.email()}"></td>
         <td th:text="${k.rolAdi()}"></td>
         <td><span class="rozet" th:classappend="${k.aktif()} ? 'rozet-AKTIF' : 'rozet-PASIF'" th:text="${k.aktif()} ? 'Aktif' : 'Pasif'"></span></td>
-        <td>
-            <a th:href="@{/admin/kullanicilar/{id}/duzenle(id=${k.id()})}">Düzenle</a>
-            &nbsp;
-            <form class="satir-form" method="post"
-                  th:action="@{/admin/kullanicilar/{id}/sil(id=${k.id()})}"
+        <td class="eylem">
+            <a class="dugme sessiz" th:href="@{/admin/kullanicilar/{id}/duzenle(id=${k.id()})}">Düzenle</a>
+            <form method="post" th:action="@{/admin/kullanicilar/{id}/sil(id=${k.id()})}"
                   onsubmit="return confirm('Bu kullanıcıyı silmek/pasif yapmak istediğinize emin misiniz?');">
-                <button type="submit">Sil</button>
+                <button class="sessiz tehlike-yazi" type="submit">Sil</button>
             </form>
         </td>
     </tr>
+    <tr th:if="${kullanicilar.isEmpty()}"><td colspan="6" class="bos">Bu filtreye uyan kullanıcı yok.</td></tr>
 </table>
 </main>
 </body>

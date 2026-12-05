@@ -2,15 +2,20 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Kart Yönetimi')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/admin}">&larr; Admin ana sayfa</a></p>
-<h2>Kart Yönetimi</h2>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Kart Yönetimi</h1>
+        <p>Kart tanımlayın ve durumunu değiştirin. İptal edilen kart tekrar açılamaz.</p>
+    </div>
+    <div class="aksiyon"><a class="dugme birincil" th:href="@{/admin/kartlar/yeni}"><svg th:replace="~{fragments/layout :: ikon('plus')}"></svg>Yeni kart</a></div>
+</div>
 
 <div th:replace="~{fragments/layout :: flash}"></div>
 
 <form class="filtre" method="get" th:action="@{/admin/kartlar}">
-    <label>Durum:
+    <label>Durum
         <select name="durum">
             <option value="" th:selected="${secilenDurum == null}">Hepsi</option>
             <option value="AKTIF" th:selected="${secilenDurum == 'AKTIF'}">AKTIF</option>
@@ -21,29 +26,28 @@
     <button type="submit">Filtrele</button>
 </form>
 
-<p><a th:href="@{/admin/kartlar/yeni}">+ Yeni kart tanımla</a></p>
-
 <table>
-    <tr><th>Id</th><th>Sahip</th><th>Hesap (IBAN)</th><th>Son 4</th><th>Durum</th><th>İşlem</th></tr>
+    <tr><th>Id</th><th>Sahip</th><th>Hesap (IBAN)</th><th>Kart</th><th>Durum</th><th></th></tr>
     <tr th:each="k : ${kartlar}">
         <td th:text="${k.id()}"></td>
         <td th:text="${k.sahip()}"></td>
-        <td th:text="${k.iban()}"></td>
-        <td th:text="${k.son4()}"></td>
+        <td class="mono" th:text="${k.iban().replaceAll('(.{4})(?!$)', '$1 ')}"></td>
+        <td class="mono" th:text="'•••• ' + ${k.son4()}"></td>
         <td><span class="rozet" th:classappend="${'rozet-' + k.durum()}" th:text="${k.durum()}"></span></td>
-        <td>
-            <form class="satir-form" method="post" th:action="@{/admin/kartlar/{id}/durum(id=${k.id()})}"
+        <td class="eylem">
+            <form method="post" th:action="@{/admin/kartlar/{id}/durum(id=${k.id()})}"
                   th:if="${k.durum() != 'IPTAL'}">
-                <select name="yeniDurum">
+                <select name="yeniDurum" aria-label="Yeni durum">
                     <option value="AKTIF" th:selected="${k.durum() == 'AKTIF'}">AKTIF</option>
                     <option value="BLOKE" th:selected="${k.durum() == 'BLOKE'}">BLOKE</option>
                     <option value="IPTAL">IPTAL</option>
                 </select>
                 <button type="submit">Uygula</button>
             </form>
-            <span th:if="${k.durum() == 'IPTAL'}"><em>iptal edilmiş</em></span>
+            <span class="soluk" th:if="${k.durum() == 'IPTAL'}">İptal edilmiş</span>
         </td>
     </tr>
+    <tr th:if="${kartlar.isEmpty()}"><td colspan="6" class="bos">Bu filtreye uyan kart yok.</td></tr>
 </table>
 </main>
 </body>

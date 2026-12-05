@@ -6,6 +6,10 @@ spring:
     password: ${DB_PASSWORD:}
   thymeleaf:
     cache: false   # gelistirme sirasinda sablon degisiklikleri yeniden baslatmadan gorulsun
+  web:
+    # Tarih/ay adlari her tarayicida Turkce gorunsun ("05 Ara 2026, 14:10")
+    locale: tr_TR
+    locale-resolver: fixed
 
 server:
   port: 8080

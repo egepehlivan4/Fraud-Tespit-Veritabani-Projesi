@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Her rolün her sayfasını açar ve kontrol eder: HTTP 200, hata/giriş sayfasına düşmedi,
 # ortak menü ve app.css var, sayfada dış (http/https) kaynak yok.
-# Kullanım: uygulama çalışırken  scripts/sayfa-kontrol.sh  → 34 kontrol (31 sayfa + 3 anonim).
-# ALARM_ID=1 verilirse alarm detayı analist ve admin için de açılır (36 kontrol). Temiz veride alarm
+# Kullanım: uygulama çalışırken  scripts/sayfa-kontrol.sh  → 37 kontrol (31 sayfa + 6 anonim).
+# ALARM_ID=1 verilirse alarm detayı analist ve admin için de açılır (39 kontrol). Temiz veride alarm
 # YOKTUR (seed trigger kapalı yüklenir): alarm 1, ancak scripts/demo-e2e.sh çalıştıktan sonra vardır.
 set -u
 B=http://localhost:8080
@@ -24,7 +24,7 @@ kontrol() {  # $1=email $2=yol
     [ "$kod" = "200" ] || sorun="HTTP $kod"
     grep -q "İşlem gerçekleştirilemedi\|Whitelabel\|Exception" "$out" && sorun="$sorun hata-sayfasi"
     grep -q 'name="username"' "$out" && sorun="$sorun login-sayfasina-dondu"
-    grep -q 'class="ust"' "$out" || sorun="$sorun menu-yok"
+    grep -q 'class="yan"' "$out" || sorun="$sorun menu-yok"
     grep -qE '(src|href)="https?://' "$out" && sorun="$sorun DIS-KAYNAK"
     grep -q 'app.css' "$out" || sorun="$sorun css-yok"
     if [ -n "$sorun" ]; then echo "FAIL $1 $2 :$sorun"; HATA=1; else echo "ok   $1 $2"; fi
@@ -45,7 +45,7 @@ for p in /admin /admin/kullanicilar /admin/kullanicilar/yeni /admin/kullanicilar
          ${ALARM_ID:+/analist/alarmlar/$ALARM_ID}; do kontrol admin@demo.com "$p"; done
 
 # statik dosyalar girişsiz erişilebilir olmalı (login sayfası stil alsın)
-for s in /css/app.css /js/chart.umd.min.js; do
+for s in /css/app.css /js/chart.umd.min.js /js/arayuz.js /css/fonts/Inter-Regular.woff2 /css/icons/lucide.svg; do
     kod=$(curl -s -o /dev/null -w "%{http_code}" "$B$s"); [ "$kod" = 200 ] && echo "ok   (anonim) $s" || { echo "FAIL $s $kod"; HATA=1; }
 done
 kod=$(curl -s -o "$D/l.html" -w "%{http_code}" "$B/login"); grep -q app.css "$D/l.html" && [ "$kod" = 200 ] && echo "ok   (anonim) /login" || { echo "FAIL /login"; HATA=1; }

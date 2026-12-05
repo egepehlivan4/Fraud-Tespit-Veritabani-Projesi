@@ -2,41 +2,26 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Giriş')}"></head>
 <body>
-<div class="giris-zemin">
-    <div class="giris-sol">
-        <div>
-            <span class="marka">Fraud<span>·</span>Tespit</span>
-            <h1>Şüpheli işlemleri<br><span>anında</span> yakalayın.</h1>
-            <p>Her kart işlemi veritabanı trigger'larıyla saniyesinde puanlanır;
-               riskli işlemler analiste ve müşteriye aynı anda ulaşır.</p>
-            <ul>
-                <li>Kural tabanlı risk puanlama</li>
-                <li>Kişisel harcama profili ve bütçe uyarıları</li>
-                <li>Cihaz paylaşan fraud halkası tespiti</li>
-            </ul>
-        </div>
-        <small>BMT-311 Veri Tabanı Yönetim Sistemleri dönem projesi</small>
+<main class="giris">
+    <div class="giris-ic">
+        <span class="marka"><span class="marka-isaret"><svg th:replace="~{fragments/layout :: ikon('shield-check')}"></svg></span>Fraud Tespit</span>
+        <h1>Giriş yap</h1>
+        <p class="alt">Hesabınıza erişmek için e-posta ve şifrenizi girin.</p>
+
+        <p th:if="${param.error}" class="hata">Email veya şifre hatalı.</p>
+        <p th:if="${param.cikis}" class="bilgi">Çıkış yapıldı.</p>
+
+        <form method="post" th:action="@{/login}">
+            <label for="username">Email
+                <input type="text" id="username" name="username" autocomplete="username" autofocus>
+            </label>
+            <label for="password">Şifre
+                <input type="password" id="password" name="password" autocomplete="current-password">
+            </label>
+            <button class="birincil" type="submit">Giriş yap</button>
+        </form>
     </div>
-
-    <div class="giris-sag">
-        <div class="giris-kart">
-            <h2>Giriş Yap</h2>
-            <p class="alt">Hesabınıza erişmek için bilgilerinizi girin.</p>
-
-            <p th:if="${param.error}" class="hata">Email veya şifre hatalı.</p>
-            <p th:if="${param.cikis}" class="bilgi">Çıkış yapıldı.</p>
-
-            <form method="post" th:action="@{/login}">
-                <label for="username">Email</label>
-                <input type="text" id="username" name="username" autofocus>
-
-                <label for="password">Şifre</label>
-                <input type="password" id="password" name="password">
-
-                <button type="submit">Giriş Yap</button>
-            </form>
-        </div>
-    </div>
-</div>
+    <small>BMT-311 Veri Tabanı Yönetim Sistemleri dönem projesi</small>
+</main>
 </body>
 </html>

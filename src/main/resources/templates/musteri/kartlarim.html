@@ -2,26 +2,38 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Kartlarım')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/musteri}">&larr; Ana sayfa</a></p>
-<h2>Hesaplarım</h2>
-<table>
-    <tr><th>IBAN</th><th>Bakiye</th></tr>
-    <tr th:each="h : ${hesaplar}">
-        <td th:text="${h.iban()}"></td>
-        <td th:text="${h.bakiye()} + ' TL'"></td>
-    </tr>
-</table>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Kartlarım</h1>
+        <p>Hesap bakiyeniz ve kartlarınızın durumu.</p>
+    </div>
+</div>
 
-<h2>Kartlarım</h2>
-<table>
-    <tr><th>Son 4</th><th>Durum</th></tr>
-    <tr th:each="k : ${kartlar}">
-        <td th:text="${k.son4()}"></td>
-        <td><span class="rozet" th:classappend="${'rozet-' + k.durum()}" th:text="${k.durum()}"></span></td>
-    </tr>
-</table>
+<section>
+    <h2>Hesaplarım</h2>
+    <table>
+        <tr><th>IBAN</th><th class="sayi">Bakiye</th></tr>
+        <tr th:each="h : ${hesaplar}">
+            <td class="mono" th:text="${h.iban().replaceAll('(.{4})(?!$)', '$1 ')}"></td>
+            <td class="sayi" th:text="|${#numbers.formatDecimal(h.bakiye(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
+        </tr>
+        <tr th:if="${hesaplar.isEmpty()}"><td colspan="2" class="bos">Kayıt yok.</td></tr>
+    </table>
+</section>
+
+<section class="bolum">
+    <h2>Kartlar</h2>
+    <table>
+        <tr><th>Kart numarası</th><th>Durum</th></tr>
+        <tr th:each="k : ${kartlar}">
+            <td class="mono" th:text="'•••• •••• •••• ' + ${k.son4()}"></td>
+            <td><span class="rozet" th:classappend="${'rozet-' + k.durum()}" th:text="${k.durum()}"></span></td>
+        </tr>
+        <tr th:if="${kartlar.isEmpty()}"><td colspan="2" class="bos">Kayıt yok.</td></tr>
+    </table>
+</section>
 </main>
 </body>
 </html>
