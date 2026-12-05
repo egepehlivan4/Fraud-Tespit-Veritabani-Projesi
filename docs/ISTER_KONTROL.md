@@ -111,7 +111,7 @@ scripts/demo-reset.sh                 # sunumdan önce veriyi tekrar temizle
 
 | Komut | Ne kontrol eder | Bu sürümdeki sonuç |
 |---|---|---|
-| `scripts/demo-e2e.sh` | DEMO.md'deki 11 adımı HTTP istekleriyle (giriş + CSRF) oynatır ve her adımın ana mesajını arar; ayrıca şu sayıları: 2. adım 105 ve 5. adım 75 (kural adları ve puanlarıyla, mesajın tamamı), rozet 1–3 + okunmamışlar arasında FRAUD_TEYIT, alarm detayında toplam puan 75, denetim log'un ilk satırı (kural 2, UPDATE, Sistem Yöneticisi), İzmir/Elektronik alarm 2 / fraud 2, fraud halkası derinlikleri (Elif 1, Mehmet 2) | 28 kontrolün 28'i geçti |
+| `scripts/demo-e2e.sh` | DEMO.md'deki 11 adımı HTTP istekleriyle (giriş + CSRF) oynatır ve her adımın ana mesajını arar; ayrıca şu sayıları: 2. adım 105 ve 5. adım 75 (kural adları ve puanlarıyla, mesajın tamamı), rozet 1–3 = okunmamış bildirim satırı sayısı ve aralarında FRAUD_TEYIT, alarm detayında toplam puan 75, denetim log'un ilk satırı (kural 2, UPDATE, Sistem Yöneticisi), İzmir/Elektronik alarm 2 / fraud 2, fraud halkası derinlikleri (Elif 1, Mehmet 2), harcama grafiğinde son ayın "(devam ediyor)" etiketi ve kesikli çizgi bayrağı. Kontrollerin 28 kontrolün 5'i yalnızca "sayfa açıldı" kontrolüdür (adında böyle yazar). 06:00–23:59 arasında çalıştırılmalı; gece script çalışmadan çıkar (çıkış kodu 2) | 28 kontrolün 28'i geçti |
 | `ALARM_ID=1 scripts/sayfa-kontrol.sh` | 3 rolün sayfaları + 3 anonim adres: HTTP 200, giriş/hata sayfasına düşmeme, ortak menü ve CSS, sayfada dış (http/https) kaynak olmaması | `demo-e2e.sh` sonrası: 36 kontrolün 36'sı (33 sayfa + 3 anonim). Temiz veride `ALARM_ID` olmadan: 34/34 |
 | `grep -rnE '(src\|href)="https?://' src/main/resources/templates; grep -rnE 'https?://\|@import\|@font-face' src/main/resources/static/css` | Şablonlarda ve CSS'te internetten yüklenen hiçbir şey yok | 0 satır |
 
@@ -119,7 +119,7 @@ scripts/demo-reset.sh                 # sunumdan önce veriyi tekrar temizle
 (60 / 15; yalnızca kural adları ve toplam 75 kontrol edilir), 6. adımdan sonra Can'ın kartının BLOKE olması ve
 iade, denetim log'daki eski eşik değeri (5), rapor tablosunda İzmir/Elektronik satırının en üstte olması.
 
-**Neden temiz veride `ALARM_ID=1` ile 34/36?** (bu turdan önceki sayfa listesiyle 33/35) `sayfa-kontrol.sh` `ALARM_ID=1` ile analist ve admin için `/analist/alarmlar/1`'i
+**Neden temiz veride `ALARM_ID=1` ile 34/36?** `sayfa-kontrol.sh` `ALARM_ID=1` ile analist ve admin için `/analist/alarmlar/1`'i
 de açar. Seed veri, risk trigger'ı kapalıyken yüklendiği için temiz veride hiç alarm yoktur; bu adres alarm
 listesine yönlendirir (HTTP 302) ve bu iki kontrol FAIL olur. Alarm 1 ancak `demo-e2e.sh`'tan sonra vardır.
 Ölçüm: temiz veride `ALARM_ID=1` → 34/36, iki FAIL `/analist/alarmlar/1 : HTTP 302`; `demo-e2e.sh` sonrası → 36/36.
@@ -143,7 +143,7 @@ menüde de yazdığı için hiçbir zaman başarısız olamıyordu).
 1. **Seed verisi rastgele:** `random()` tutarları yüzünden 3. adımdaki rozet sayısı (1–3) sıfırlamadan
    sıfırlamaya değişebilir. Rapordaki işlem sayısı/alarm oranı ise rastgelelikten değil, sunum gününden etkilenir.
 2. **Puanlar sunum temposuna ve saatine bağlı:** 1. ve 2. adım arasında 10 dakikadan fazla geçerse HIZ
-   tetiklenmez ve 2. adımın puanı 75 olur; demo 00:00–06:00 arasında yapılırsa GECE (+20) eklenir (125 / 95).
+   tetiklenmez ve 2. adımın puanı 75 olur; demo 00:00–05:59 arasında yapılırsa GECE (+20) eklenir (125 / 95); `demo-e2e.sh` bu saatlerde çalışmayı reddeder.
 3. **Testler geliştirme veritabanında çalışır:** ayrı test veritabanı yok; her test rollback edilir ama
    temiz demo verisi bekler. Önce `scripts/demo-reset.sh`.
 4. **Seed şifreler düz metin** (`{noop}1234`); arayüzden eklenen/güncellenen şifreler BCrypt ile saklanır.
