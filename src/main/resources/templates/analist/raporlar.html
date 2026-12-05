@@ -1,17 +1,10 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Şehir / Kategori Raporu</title>
-    <style>
-        body { font-family: sans-serif; max-width: 800px; margin: 40px auto; }
-        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-        th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
-        .filtre { margin-top: 12px; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Şehir / Kategori Raporu')}"></head>
 <body>
-<p><a th:href="@{/analist}">&larr; Analist ana sayfa</a></p>
+<header th:replace="~{fragments/layout :: menu}"></header>
+<main class="sayfa">
+<p class="geri"><a th:href="@{/analist}">&larr; Analist ana sayfa</a></p>
 <h2>Şehir / Kategori Raporu</h2>
 <p><a th:href="@{/analist/raporlar/fraud-halkasi}">Fraud Halkası Sorgulama &rarr;</a></p>
 
@@ -35,9 +28,12 @@
     </tr>
 </table>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script th:src="@{/js/chart.umd.min.js}"></script>
 <script th:inline="javascript">
 /*<![CDATA[*/
+// Renkler ortak CSS'teki değişkenlerden okunur (static/css/app.css :root)
+var css = getComputedStyle(document.documentElement);
+function renk(ad) { return css.getPropertyValue(ad).trim(); }
 var etiketler = /*[[${etiketler}]]*/ [];
 var oranlar = /*[[${oranlar}]]*/ [];
 
@@ -45,11 +41,12 @@ new Chart(document.getElementById('grafik'), {
     type: 'bar',
     data: {
         labels: etiketler,
-        datasets: [{ label: 'Alarm Oranı (%)', data: oranlar, backgroundColor: '#1565c0' }]
+        datasets: [{ label: 'Alarm Oranı (%)', data: oranlar, backgroundColor: renk('--altin'), borderRadius: 4 }]
     },
     options: { scales: { y: { beginAtZero: true } } }
 });
 /*]]>*/
 </script>
+</main>
 </body>
 </html>

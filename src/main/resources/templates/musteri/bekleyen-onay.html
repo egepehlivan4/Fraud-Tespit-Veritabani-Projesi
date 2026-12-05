@@ -1,26 +1,14 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Bekleyen Onay</title>
-    <style>
-        body { font-family: sans-serif; max-width: 700px; margin: 40px auto; }
-        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-        th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
-        .bilgi { color: #2e7d32; }
-        .hata { color: #b00020; }
-        form.satir-form { display: inline; }
-        button.reddet { background: #b00020; color: #fff; border: none; padding: 4px 10px; }
-        button.onayla { background: #2e7d32; color: #fff; border: none; padding: 4px 10px; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Bekleyen Onay')}"></head>
 <body>
-<p><a th:href="@{/musteri}">&larr; Ana sayfa</a></p>
+<header th:replace="~{fragments/layout :: menu}"></header>
+<main class="sayfa">
+<p class="geri"><a th:href="@{/musteri}">&larr; Ana sayfa</a></p>
 <h2>Bekleyen Onay</h2>
 <p>Aşağıdaki işlemler güvenlik kontrolüne alındı. Bu işlemi siz mi yaptınız?</p>
 
-<p th:if="${bilgi}" class="bilgi" th:text="${bilgi}"></p>
-<p th:if="${hata}" class="hata" th:text="${hata}"></p>
+<div th:replace="~{fragments/layout :: flash}"></div>
 
 <p th:if="${bekleyenler.isEmpty()}">Bekleyen onayınız yok.</p>
 
@@ -41,5 +29,6 @@
         </td>
     </tr>
 </table>
+</main>
 </body>
 </html>

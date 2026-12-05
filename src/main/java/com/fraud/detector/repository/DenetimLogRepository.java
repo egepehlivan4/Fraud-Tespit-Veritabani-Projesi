@@ -9,6 +9,7 @@ import java.util.List;
 @Repository
 public class DenetimLogRepository {
 
+    /** Log satiri + islemi yapan kullanicinin adi (sistem islemlerinde ad bos). */
     private static final String TEMEL_SORGU = """
             SELECT d.id, d.tablo, d.kayit_id, d.islem_tipi, d.eski::text AS eski_json,
                    d.yeni::text AS yeni_json, d.kullanici_id, u.ad_soyad AS kullanici_adi, d.zaman
@@ -21,6 +22,7 @@ public class DenetimLogRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    /** Denetim log ekrani: tablo filtresine gore bir sayfa, en yeni ustte. */
     public List<DenetimLogSatiri> listele(String tabloFiltre, int limit, int offset) {
         String sql = TEMEL_SORGU
                 + " WHERE (?::varchar IS NULL OR d.tablo = ?) ORDER BY d.id DESC LIMIT ? OFFSET ?";
@@ -37,6 +39,7 @@ public class DenetimLogRepository {
                 tabloFiltre, tabloFiltre, limit, offset);
     }
 
+    /** Sayfalama icin filtreye uyan toplam log sayisi. */
     public int sayisi(String tabloFiltre) {
         Integer sonuc = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM denetim_log WHERE (?::varchar IS NULL OR tablo = ?)",

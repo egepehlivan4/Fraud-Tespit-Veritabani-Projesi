@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<!--
+    Ortak parçalar — her sayfa bunları th:replace ile kullanır:
+      head(baslik) : <head> (karakter seti, başlık, tek CSS dosyası)
+      menu         : üst menü, giriş yapan kullanıcının rolüne göre bağlantılar
+      flash        : "bilgi" / "hata" mesajları (controller'ın model'e koyduğu)
+    Tüm stil static/css/app.css'te; hiçbir dosya internetten (CDN) gelmez.
+-->
+
+<head th:fragment="head(baslik)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${baslik} + ' — Fraud Tespit Sistemi'">Fraud Tespit Sistemi</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+
+<body>
+
+<header class="ust" th:fragment="menu">
+    <div class="ust-ic">
+        <!-- logo, rolün ana sayfasına gider -->
+        <a class="marka" sec:authorize="hasRole('MUSTERI')" th:href="@{/musteri}">Fraud<span>·</span>Tespit</a>
+        <a class="marka" sec:authorize="hasRole('ANALIST')" th:href="@{/analist}">Fraud<span>·</span>Tespit</a>
+        <a class="marka" sec:authorize="hasRole('ADMIN')" th:href="@{/admin}">Fraud<span>·</span>Tespit</a>
+        <span class="marka" sec:authorize="!isAuthenticated()">Fraud<span>·</span>Tespit</span>
+
+        <nav class="menu" sec:authorize="hasRole('MUSTERI')">
+            <a th:href="@{/musteri/kartlarim}">Kartlarım</a>
+            <a th:href="@{/musteri/harcama-yap}">Harcama Yap</a>
+            <a th:href="@{/musteri/islemlerim}">İşlemlerim</a>
+            <a th:href="@{/musteri/harcama-profilim}">Harcama Profilim</a>
+            <a th:href="@{/musteri/bekleyen-onay}">Bekleyen Onay</a>
+            <a th:href="@{/musteri/bildirimlerim}">Bildirimler</a>
+            <a th:href="@{/musteri/ayarlarim}">Ayarlar</a>
+        </nav>
+
+        <nav class="menu" sec:authorize="hasRole('ANALIST')">
+            <a th:href="@{/analist/alarmlar}">Alarmlar</a>
+            <a th:href="@{/analist/raporlar}">Raporlar</a>
+            <a th:href="@{/analist/raporlar/fraud-halkasi}">Fraud Halkası</a>
+        </nav>
+
+        <nav class="menu" sec:authorize="hasRole('ADMIN')">
+            <a th:href="@{/admin/kullanicilar}">Kullanıcılar</a>
+            <a th:href="@{/admin/isyeriler}">İşyerleri</a>
+            <a th:href="@{/admin/kartlar}">Kartlar</a>
+            <a th:href="@{/admin/kurallar}">Kurallar</a>
+            <a th:href="@{/admin/islem-simulatoru}">Simülatör</a>
+            <a th:href="@{/admin/model}">Model</a>
+            <a th:href="@{/admin/denetim-log}">Denetim Log</a>
+            <span class="ayrac"></span>
+            <a th:href="@{/analist/alarmlar}">Alarmlar</a>
+            <a th:href="@{/analist/raporlar}">Raporlar</a>
+            <a th:href="@{/analist/raporlar/fraud-halkasi}">Fraud Halkası</a>
+        </nav>
+
+        <div class="kullanici" sec:authorize="isAuthenticated()">
+            <span><strong sec:authentication="principal.adSoyad">Ad Soyad</strong>
+                · <span sec:authentication="principal.rolAdi">ROL</span></span>
+            <form method="post" th:action="@{/logout}">
+                <button type="submit">Çıkış</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<div th:fragment="flash" th:remove="tag">
+    <p th:if="${bilgi}" class="bilgi" th:text="${bilgi}"></p>
+    <p th:if="${hata}" class="hata" th:text="${hata}"></p>
+</div>
+
+</body>
+</html>

@@ -1,40 +1,28 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Admin Paneli</title>
-    <style>
-        body { font-family: sans-serif; max-width: 480px; margin: 60px auto; }
-        p.rol { color: #666; margin-top: -8px; }
-        ul { list-style: none; padding: 0; margin-top: 24px; }
-        li { margin: 10px 0; }
-        a { text-decoration: none; color: #1565c0; font-size: 1.05em; }
-        a:hover { text-decoration: underline; }
-        li.analist a { color: #6a1b9a; }
-        form { margin-top: 28px; }
-        button { padding: 8px 16px; }
-        hr { border: none; border-top: 1px solid #ddd; margin: 16px 0; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Admin Paneli')}"></head>
 <body>
-<h2>Hoşgeldin, <span th:text="${adSoyad}"></span></h2>
-<p class="rol">Rolün: ADMIN</p>
-<ul>
-    <li><a th:href="@{/admin/kullanicilar}">Kullanıcı Yönetimi</a></li>
-    <li><a th:href="@{/admin/isyeriler}">İşyeri Yönetimi</a></li>
-    <li><a th:href="@{/admin/kartlar}">Kart Yönetimi</a></li>
-    <li><a th:href="@{/admin/kurallar}">Kural Yönetimi</a></li>
-    <li><a th:href="@{/admin/islem-simulatoru}">İşlem Simülatörü</a></li>
-    <li><a th:href="@{/admin/model}">Model Yönetimi</a></li>
-    <li><a th:href="@{/admin/denetim-log}">Denetim Log</a></li>
-</ul>
-<hr>
-<ul>
-    <li class="analist"><a th:href="@{/analist/alarmlar}">Alarmlar (Analist ekranı)</a></li>
-    <li class="analist"><a th:href="@{/analist/raporlar}">Raporlar (Analist ekranı)</a></li>
-</ul>
-<form method="post" th:action="@{/logout}">
-    <button type="submit">Çıkış Yap</button>
-</form>
+<header th:replace="~{fragments/layout :: menu}"></header>
+<main class="sayfa">
+<div class="karsilama">
+    <h2>Hoşgeldin, <span th:text="${adSoyad}"></span></h2>
+    <p class="rol">Rolün: ADMIN</p>
+</div>
+<p class="bolum-baslik">Yönetim</p>
+<div class="kutular">
+    <a class="kutu" th:href="@{/admin/kullanicilar}"><strong>Kullanıcı Yönetimi</strong><span>Ekle, listele, güncelle, sil</span></a>
+    <a class="kutu" th:href="@{/admin/isyeriler}"><strong>İşyeri Yönetimi</strong><span>Ekle, listele, güncelle, sil</span></a>
+    <a class="kutu" th:href="@{/admin/kartlar}"><strong>Kart Yönetimi</strong><span>Kart tanımla, durum değiştir</span></a>
+    <a class="kutu" th:href="@{/admin/kurallar}"><strong>Kural Yönetimi</strong><span>Fraud kuralları ve alarm eşiği</span></a>
+    <a class="kutu" th:href="@{/admin/islem-simulatoru}"><strong>İşlem Simülatörü</strong><span>Hazır fraud senaryoları</span></a>
+    <a class="kutu" th:href="@{/admin/model}"><strong>Model Yönetimi</strong><span>Harcama profillerini yeniden eğit</span></a>
+    <a class="kutu" th:href="@{/admin/denetim-log}"><strong>Denetim Log</strong><span>Kim, neyi, ne zaman değiştirdi</span></a>
+</div>
+<p class="bolum-baslik">Analist ekranları</p>
+<div class="kutular">
+    <a class="kutu analist" th:href="@{/analist/alarmlar}"><strong>Alarmlar</strong><span>Analist ekranı</span></a>
+    <a class="kutu analist" th:href="@{/analist/raporlar}"><strong>Raporlar</strong><span>Analist ekranı</span></a>
+</div>
+</main>
 </body>
 </html>

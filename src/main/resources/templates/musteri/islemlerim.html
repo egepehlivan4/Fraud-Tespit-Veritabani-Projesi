@@ -1,20 +1,10 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>İşlem Geçmişim</title>
-    <style>
-        body { font-family: sans-serif; max-width: 800px; margin: 40px auto; }
-        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-        th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
-        .filtre label { display: inline-block; margin-right: 12px; }
-        .iade { color: #b00020; font-weight: bold; }
-        .sayfalama { margin-top: 16px; }
-        .sayfalama a { margin-right: 8px; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('İşlem Geçmişim')}"></head>
 <body>
-<p><a th:href="@{/musteri}">&larr; Ana sayfa</a></p>
+<header th:replace="~{fragments/layout :: menu}"></header>
+<main class="sayfa">
+<p class="geri"><a th:href="@{/musteri}">&larr; Ana sayfa</a></p>
 <h2>İşlem Geçmişim</h2>
 
 <form class="filtre" method="get" th:action="@{/musteri/islemlerim}">
@@ -38,8 +28,8 @@
         <td th:text="'•••• ' + ${i.kartSon4()}"></td>
         <td th:text="${i.tutar()} + ' TL'"></td>
         <td>
-            <span th:if="${i.durum() == 'REDDEDILDI'}" class="iade">İade edildi</span>
-            <span th:unless="${i.durum() == 'REDDEDILDI'}">Onaylandı</span>
+            <span th:if="${i.durum() == 'REDDEDILDI'}" class="rozet rozet-REDDEDILDI">İade edildi</span>
+            <span th:unless="${i.durum() == 'REDDEDILDI'}" class="rozet rozet-ONAYLANDI">Onaylandı</span>
         </td>
     </tr>
 </table>
@@ -51,5 +41,6 @@
     <a th:if="${sayfa < toplamSayfa}"
        th:href="@{/musteri/islemlerim(kartId=${secilenKart}, bas=${bas}, bit=${bit}, sayfa=${sayfa + 1})}">Sonraki &raquo;</a>
 </div>
+</main>
 </body>
 </html>

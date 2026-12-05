@@ -5,18 +5,16 @@ import com.fraud.detector.model.Kullanici;
 import com.fraud.detector.model.KullaniciRowMapper;
 import com.fraud.detector.model.Rol;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.PreparedStatement;
 import java.util.List;
 import java.util.Optional;
 
 @Repository
 public class KullaniciRepository {
 
+    /** Kullanici + rol adi; listeleme ve tek kayit sorgularinin ortak basi. */
     private static final String TEMEL_SORGU = """
             SELECT k.id, k.ad_soyad, k.email, k.sifre_hash, k.rol_id, r.ad AS rol_adi,
                    k.aktif, k.olusturma
@@ -31,6 +29,7 @@ public class KullaniciRepository {
         this.aktifKullanici = aktifKullanici;
     }
 
+    /** Form dropdown'u icin roller. */
     public List<Rol> roller() {
         return jdbcTemplate.query("SELECT id, ad FROM rol ORDER BY id",
                 (rs, n) -> new Rol(rs.getInt("id"), rs.getString("ad")));
@@ -45,28 +44,19 @@ public class KullaniciRepository {
                 rolFiltre, rolFiltre, aktifFiltre, aktifFiltre);
     }
 
+    /** Duzenleme ekrani icin tek kullanici. */
     public Optional<Kullanici> bul(int id) {
         return jdbcTemplate.query(TEMEL_SORGU + " WHERE k.id = ?", new KullaniciRowMapper(), id)
                 .stream().findFirst();
     }
 
+    /** Yeni kullanici ekler, id'sini doner (trg_denetim_kullanici log'a yazar). */
     @Transactional
     public int ekle(String adSoyad, String email, String sifreHash, int rolId, int aktifKullaniciId) {
         aktifKullanici.ayarla(aktifKullaniciId);
-        KeyHolder anahtar = new GeneratedKeyHolder();
-        jdbcTemplate.update(con -> {
-            // PostgreSQL suruculeri RETURN_GENERATED_KEYS ile butun satiri dondurur;
-            // getKey() tek kolon bekler, bu yuzden kolon adini acikca belirtiyoruz.
-            PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO kullanici(ad_soyad, email, sifre_hash, rol_id) VALUES (?, ?, ?, ?)",
-                    new String[]{"id"});
-            ps.setString(1, adSoyad);
-            ps.setString(2, email);
-            ps.setString(3, sifreHash);
-            ps.setInt(4, rolId);
-            return ps;
-        }, anahtar);
-        return anahtar.getKey().intValue();
+        return jdbcTemplate.queryForObject(
+                "INSERT INTO kullanici(ad_soyad, email, sifre_hash, rol_id) VALUES (?, ?, ?, ?) RETURNING id",
+                Integer.class, adSoyad, email, sifreHash, rolId);
     }
 
     /**
@@ -82,19 +72,17 @@ public class KullaniciRepository {
                 kullaniciId, iban);
     }
 
+    /** Kullaniciyi gunceller; yeni sifre bos (null) ise mevcut sifre korunur. */
     @Transactional
     public void guncelle(int id, String adSoyad, String email, int rolId, boolean aktif,
                           String yeniSifreHashYadaNull, int aktifKullaniciId) {
         aktifKullanici.ayarla(aktifKullaniciId);
-        if (yeniSifreHashYadaNull == null) {
-            jdbcTemplate.update(
-                    "UPDATE kullanici SET ad_soyad = ?, email = ?, rol_id = ?, aktif = ? WHERE id = ?",
-                    adSoyad, email, rolId, aktif, id);
-        } else {
-            jdbcTemplate.update(
-                    "UPDATE kullanici SET ad_soyad = ?, email = ?, rol_id = ?, aktif = ?, sifre_hash = ? WHERE id = ?",
-                    adSoyad, email, rolId, aktif, yeniSifreHashYadaNull, id);
-        }
+        jdbcTemplate.update("""
+                UPDATE kullanici
+                SET ad_soyad = ?, email = ?, rol_id = ?, aktif = ?,
+                    sifre_hash = COALESCE(?, sifre_hash)
+                WHERE id = ?
+                """, adSoyad, email, rolId, aktif, yeniSifreHashYadaNull, id);
     }
 
     /** FK ihlali varsa (iliskili islem/alarm kaydi) DataIntegrityViolationException firlatir. */
@@ -104,6 +92,7 @@ public class KullaniciRepository {
         jdbcTemplate.update("DELETE FROM kullanici WHERE id = ?", id);
     }
 
+    /** Mantiksal silme: kayit kalir, kullanici giris yapamaz. */
     @Transactional
     public void pasifYap(int id, int aktifKullaniciId) {
         aktifKullanici.ayarla(aktifKullaniciId);

@@ -1,26 +1,13 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Alarmlar</title>
-    <style>
-        body { font-family: sans-serif; max-width: 900px; margin: 40px auto; }
-        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-        th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
-        .bilgi { color: #2e7d32; }
-        .hata { color: #b00020; }
-        .BEKLIYOR { font-weight: bold; }
-        .FRAUD { color: #b00020; }
-        .TEMIZ { color: #2e7d32; }
-        .filtre { margin-top: 12px; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Alarmlar')}"></head>
 <body>
-<p><a th:href="@{/analist}">&larr; Analist ana sayfa</a></p>
+<header th:replace="~{fragments/layout :: menu}"></header>
+<main class="sayfa">
+<p class="geri"><a th:href="@{/analist}">&larr; Analist ana sayfa</a></p>
 <h2>Alarmlar</h2>
 
-<p th:if="${bilgi}" class="bilgi" th:text="${bilgi}"></p>
-<p th:if="${hata}" class="hata" th:text="${hata}"></p>
+<div th:replace="~{fragments/layout :: flash}"></div>
 
 <form class="filtre" method="get" th:action="@{/analist/alarmlar}">
     <label>Durum:
@@ -43,9 +30,10 @@
         <td th:text="${a.isyeriAdi()}"></td>
         <td th:text="${a.tutar()} + ' TL'"></td>
         <td th:text="${a.toplamPuan()}"></td>
-        <td th:text="${a.durum()}" th:class="${a.durum()}"></td>
+        <td><span class="rozet" th:classappend="${'rozet-' + a.durum()}" th:text="${a.durum()}"></span></td>
         <td th:text="${a.musteriTeyit() == null ? 'Cevap yok' : (a.musteriTeyit() ? 'Onayladı' : 'Reddetti')}"></td>
     </tr>
 </table>
+</main>
 </body>
 </html>

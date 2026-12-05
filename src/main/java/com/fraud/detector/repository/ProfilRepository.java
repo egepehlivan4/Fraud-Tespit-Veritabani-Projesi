@@ -21,6 +21,7 @@ public class ProfilRepository {
         this.aktifKullanici = aktifKullanici;
     }
 
+    /** Harcama profilim grafigi: aylik gercek / beklenen / ust sinir. */
     public List<HarcamaGrafikNokta> grafik(int hesapId) {
         return jdbcTemplate.query("SELECT * FROM fn_harcama_grafik(?)",
                 (rs, n) -> new HarcamaGrafikNokta(
@@ -31,6 +32,7 @@ public class ProfilRepository {
                 hesapId);
     }
 
+    /** Bu ay icin musteriye ozel harcama ust siniri. */
     public BigDecimal ustSinir(int hesapId) {
         return jdbcTemplate.queryForObject("SELECT fn_ust_sinir(?)", BigDecimal.class, hesapId);
     }
@@ -54,6 +56,7 @@ public class ProfilRepository {
                         rs.getDate("son_ay") != null ? rs.getDate("son_ay").toLocalDate() : null));
     }
 
+    /** Admin -> Model: hesabin modelini sp_profil_yeniden_egit ile sifirdan egitir. */
     @Transactional
     public void yenidenEgit(int hesapId, int aktifKullaniciId) {
         aktifKullanici.ayarla(aktifKullaniciId);

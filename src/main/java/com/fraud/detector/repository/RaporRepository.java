@@ -17,6 +17,7 @@ public class RaporRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    /** Raporlar ekrani: tarih araligindaki islem/alarm/fraud sayilari, sehir ve kategoriye gore. */
     public List<SehirKategoriRaporSatiri> sehirKategori(LocalDate bas, LocalDate bit) {
         return jdbcTemplate.query("SELECT * FROM fn_rapor_sehir_kategori(?, ?)",
                 (rs, n) -> new SehirKategoriRaporSatiri(
@@ -29,6 +30,7 @@ public class RaporRepository {
                 bas, bit);
     }
 
+    /** Fraud halkasi: ayni cihazi paylasan hesaplar zinciri (WITH RECURSIVE). */
     public List<FraudHalkasiSonuc> fraudHalkasi(int hesapId) {
         return jdbcTemplate.query("SELECT * FROM fn_fraud_halkasi(?)",
                 (rs, n) -> new FraudHalkasiSonuc(

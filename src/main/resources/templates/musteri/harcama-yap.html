@@ -1,23 +1,13 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Harcama Yap</title>
-    <style>
-        body { font-family: sans-serif; max-width: 400px; margin: 40px auto; }
-        label { display: block; margin-top: 12px; }
-        input, select { width: 100%; padding: 6px; box-sizing: border-box; }
-        button { margin-top: 20px; padding: 8px 16px; }
-        .bilgi { color: #2e7d32; }
-        .hata { color: #b00020; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Harcama Yap')}"></head>
 <body>
-<p><a th:href="@{/musteri}">&larr; Ana sayfa</a></p>
+<header th:replace="~{fragments/layout :: menu}"></header>
+<main class="sayfa">
+<p class="geri"><a th:href="@{/musteri}">&larr; Ana sayfa</a></p>
 <h2>Harcama Yap</h2>
 
-<p th:if="${bilgi}" class="bilgi" th:text="${bilgi}"></p>
-<p th:if="${hata}" class="hata" th:text="${hata}"></p>
+<div th:replace="~{fragments/layout :: flash}"></div>
 
 <form method="post" th:action="@{/musteri/harcama-yap}">
     <label>Kart
@@ -35,5 +25,6 @@
     <label>Tutar (TL) <input type="number" name="tutar" step="0.01" min="0.01" required></label>
     <button type="submit">Harcama Yap</button>
 </form>
+</main>
 </body>
 </html>

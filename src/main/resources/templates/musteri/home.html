@@ -1,37 +1,22 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Müşteri Paneli</title>
-    <style>
-        body { font-family: sans-serif; max-width: 480px; margin: 60px auto; }
-        p.rol { color: #666; margin-top: -8px; }
-        ul { list-style: none; padding: 0; margin-top: 24px; }
-        li { margin: 10px 0; }
-        a { text-decoration: none; color: #1565c0; font-size: 1.05em; }
-        a:hover { text-decoration: underline; }
-        .badge { background: #b00020; color: #fff; border-radius: 10px; padding: 1px 7px; font-size: 0.8em; margin-left: 6px; }
-        form { margin-top: 28px; }
-        button { padding: 8px 16px; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Müşteri Paneli')}"></head>
 <body>
-<h2>Hoşgeldin, <span th:text="${adSoyad}"></span></h2>
-<p class="rol">Rolün: MUSTERI</p>
-<ul>
-    <li><a th:href="@{/musteri/kartlarim}">Kartlarım</a></li>
-    <li><a th:href="@{/musteri/harcama-yap}">Harcama Yap</a></li>
-    <li><a th:href="@{/musteri/islemlerim}">İşlem Geçmişim</a></li>
-    <li><a th:href="@{/musteri/harcama-profilim}">Harcama Profilim</a></li>
-    <li><a th:href="@{/musteri/bekleyen-onay}">Bekleyen Onay</a></li>
-    <li>
-        <a th:href="@{/musteri/bildirimlerim}">Bildirimlerim</a>
-        <span class="badge" th:if="${okunmamisSayisi > 0}" th:text="${okunmamisSayisi}"></span>
-    </li>
-    <li><a th:href="@{/musteri/ayarlarim}">Ayarlarım</a></li>
-</ul>
-<form method="post" th:action="@{/logout}">
-    <button type="submit">Çıkış Yap</button>
-</form>
+<header th:replace="~{fragments/layout :: menu}"></header>
+<main class="sayfa">
+<div class="karsilama">
+    <h2>Hoşgeldin, <span th:text="${adSoyad}"></span></h2>
+    <p class="rol">Rolün: MUSTERI</p>
+</div>
+<div class="kutular">
+    <a class="kutu" th:href="@{/musteri/kartlarim}"><strong>Kartlarım</strong><span>Hesap bakiyesi ve kart durumları</span></a>
+    <a class="kutu" th:href="@{/musteri/harcama-yap}"><strong>Harcama Yap</strong><span>Kartınızla yeni bir ödeme</span></a>
+    <a class="kutu" th:href="@{/musteri/islemlerim}"><strong>İşlem Geçmişim</strong><span>Tarih ve karta göre filtreleyin</span></a>
+    <a class="kutu" th:href="@{/musteri/harcama-profilim}"><strong>Harcama Profilim</strong><span>Aylık harcama ve kişisel sınırınız</span></a>
+    <a class="kutu" th:href="@{/musteri/bekleyen-onay}"><strong>Bekleyen Onay</strong><span>"Bu işlemi siz mi yaptınız?"</span></a>
+    <a class="kutu" th:href="@{/musteri/bildirimlerim}"><strong>Bildirimlerim<span class="badge" th:if="${okunmamisSayisi > 0}" th:text="${okunmamisSayisi}"></span></strong><span>Güvenlik ve bütçe uyarıları</span></a>
+    <a class="kutu" th:href="@{/musteri/ayarlarim}"><strong>Ayarlarım</strong><span>Tolerans ve bildirim tercihleri</span></a>
+</div>
+</main>
 </body>
 </html>
