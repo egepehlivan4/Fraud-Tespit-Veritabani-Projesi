@@ -2,35 +2,44 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Yeni Kural')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/admin/kurallar}">&larr; Kural listesi</a></p>
-<h2>Yeni Kural Ekle</h2>
+<nav class="yol"><a th:href="@{/admin/kurallar}">Kurallar</a><span>/</span><span>Yeni</span></nav>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Yeni Kural Ekle</h1>
+        <p>Aynı tipten birden fazla kural tanımlanabilir (örn. YUKSEK_TUTAR için 5 kat ve 15 kat gibi kademeli eşikler); her biri bağımsız değerlendirilir ve puanları toplanır.</p>
+    </div>
+</div>
 
-<dl>
-    <dt>GECE</dt><dd>Eşik kullanılmaz (00:00–05:59 arası otomatik tetiklenir); boş bırakın.</dd>
-    <dt>YUKSEK_TUTAR</dt><dd>Eşik = ortalamanın <strong>kaç KATI</strong> (örn. 5 → 5 kat üzeri).</dd>
-    <dt>YENI_ISYERI</dt><dd>Eşik kullanılmaz (kart o işyerinde ilk kez kullanılıyor); boş bırakın.</dd>
-    <dt>HIZ</dt><dd>Eşik = 10 dakikada en az kaç <strong>İŞLEM SAYISI</strong>.</dd>
-    <dt>IMKANSIZ_SEYAHAT</dt><dd>Eşik = <strong>KM/SAAT</strong> hız sınırı.</dd>
-</dl>
-
-<p><em>Aynı tipten birden fazla kural tanımlanabilir (örn. YUKSEK_TUTAR için 5 kat ve 15 kat gibi
-kademeli eşikler) — her biri bağımsız değerlendirilir ve puanları toplanır.</em></p>
-
-<form method="post" th:action="@{/admin/kurallar}">
+<form class="form" method="post" th:action="@{/admin/kurallar}">
     <label>Tip (kod)
         <select name="kod" required>
             <option th:each="t : ${tipler}" th:value="${t}" th:text="${t}"></option>
         </select>
     </label>
-    <label>Ad (açıklayıcı isim) <input type="text" name="ad" required></label>
-    <label>Puan (0-100) <input type="number" name="puan" min="0" max="100" required></label>
-    <label>Eşik (GECE/YENI_ISYERI için boş bırakın)
-        <input type="number" step="0.01" name="esik">
+    <label>Ad <input type="text" name="ad" required>
+        <span class="ipucu">Açıklayıcı isim; alarm detayında görünür.</span>
     </label>
-    <button type="submit">Kaydet</button>
+    <label>Puan <input type="number" name="puan" min="0" max="100" required>
+        <span class="ipucu">0–100.</span>
+    </label>
+    <label>Eşik <input type="number" step="0.01" name="esik">
+        <span class="ipucu">GECE ve YENI_ISYERI için boş bırakın.</span>
+    </label>
+    <div class="form-alt"><button class="birincil" type="submit">Kaydet</button></div>
 </form>
+
+<section class="bolum">
+    <h2>Eşik ne anlama gelir?</h2>
+    <table class="ozellik">
+        <tr><th class="mono">GECE</th><td>Eşik kullanılmaz (00:00–05:59 arası otomatik tetiklenir); boş bırakın.</td></tr>
+        <tr><th class="mono">YUKSEK_TUTAR</th><td>Eşik = ortalamanın <strong>kaç katı</strong> (örn. 5 → 5 kat üzeri).</td></tr>
+        <tr><th class="mono">YENI_ISYERI</th><td>Eşik kullanılmaz (kart o işyerinde ilk kez kullanılıyor); boş bırakın.</td></tr>
+        <tr><th class="mono">HIZ</th><td>Eşik = 10 dakikada en az kaç <strong>işlem</strong>.</td></tr>
+        <tr><th class="mono">IMKANSIZ_SEYAHAT</th><td>Eşik = <strong>km/saat</strong> hız sınırı.</td></tr>
+    </table>
+</section>
 </main>
 </body>
 </html>

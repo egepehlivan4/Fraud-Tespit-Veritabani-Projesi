@@ -2,28 +2,29 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Fraud Halkası Sorgulama')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/analist/raporlar}">&larr; Şehir/Kategori Raporu</a></p>
-<h2>Fraud Halkası Sorgulama</h2>
-<p>Bir hesap id'si girin; bu hesapla aynı cihazı paylaşan (zincirleme) hesapları gösterir.</p>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Fraud Halkası Sorgulama</h1>
+        <p>Bir hesap id'si girin; bu hesapla aynı cihazı paylaşan (zincirleme) hesapları gösterir.</p>
+    </div>
+</div>
 
-<form method="get" th:action="@{/analist/raporlar/fraud-halkasi}">
+<form class="filtre" method="get" th:action="@{/analist/raporlar/fraud-halkasi}">
     <label>Hesap Id <input type="number" name="hesapId" th:value="${secilenHesapId}" required></label>
-    <button type="submit">Sorgula</button>
+    <button class="birincil" type="submit">Sorgula</button>
 </form>
 
-<div th:if="${secilenHesapId != null}">
-    <p th:if="${sonuclar.isEmpty()}">Bağlantılı hesap bulunamadı.</p>
-    <table th:if="${!sonuclar.isEmpty()}">
-        <tr><th>Hesap Id</th><th>Sahibi</th><th>Derinlik</th></tr>
-        <tr th:each="s : ${sonuclar}">
-            <td th:text="${s.hesapId()}"></td>
-            <td th:text="${s.sahibi()}"></td>
-            <td th:text="${s.derinlik()}"></td>
-        </tr>
-    </table>
-</div>
+<table th:if="${secilenHesapId != null}">
+    <tr><th>Hesap Id</th><th>Sahibi</th><th class="sayi">Derinlik</th></tr>
+    <tr th:each="s : ${sonuclar}">
+        <td th:text="${s.hesapId()}"></td>
+        <td th:text="${s.sahibi()}"></td>
+        <td class="sayi" th:text="${s.derinlik()}"></td>
+    </tr>
+    <tr th:if="${sonuclar.isEmpty()}"><td colspan="3" class="bos">Bağlantılı hesap bulunamadı.</td></tr>
+</table>
 </main>
 </body>
 </html>

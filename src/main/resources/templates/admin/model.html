@@ -2,32 +2,34 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Model Yönetimi')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/admin}">&larr; Admin ana sayfa</a></p>
-<h2>Model Yönetimi</h2>
-<p>Her hesabın kişisel harcama profili (EWMA ortalama/sapma). "Yeniden eğit" geçmiş
-onaylı işlemlerden modeli sıfırdan hesaplar — <code>sp_profil_yeniden_egit</code> çağrılır,
-mantık Java'da tekrar yazılmaz.</p>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Model Yönetimi</h1>
+        <p>Her hesabın kişisel harcama profili (EWMA ortalama/sapma). "Yeniden eğit" geçmiş onaylı işlemlerden modeli sıfırdan hesaplar — <code>sp_profil_yeniden_egit</code> çağrılır, mantık Java'da tekrar yazılmaz.</p>
+    </div>
+</div>
 
 <div th:replace="~{fragments/layout :: flash}"></div>
 
 <table>
-    <tr><th>Hesap</th><th>Sahip</th><th>Ortalama (TL)</th><th>Std. Sapma</th><th>Eğitilen Ay</th><th>Son Ay</th><th></th></tr>
+    <tr><th>Hesap</th><th>Sahip</th><th class="sayi">Ortalama</th><th class="sayi">Std. Sapma</th><th class="sayi">Eğitilen Ay</th><th>Son Ay</th><th></th></tr>
     <tr th:each="m : ${modeller}">
-        <td th:text="${m.iban()}"></td>
+        <td class="mono" th:text="${m.iban().replaceAll('(.{4})(?!$)', '$1 ')}"></td>
         <td th:text="${m.sahip()}"></td>
-        <td th:text="${m.ortalama() != null ? m.ortalama() : '—'}"></td>
-        <td th:text="${m.varyans() != null ? m.varyans() : '—'}"></td>
-        <td th:text="${m.egitilenAySayisi()}"></td>
-        <td th:text="${m.sonAy() != null ? m.sonAy() : '—'}"></td>
-        <td>
-            <form class="satir-form" method="post" th:action="@{/admin/model/{id}/yeniden-egit(id=${m.hesapId()})}"
+        <td class="sayi" th:text="${m.ortalama() != null ? #numbers.formatDecimal(m.ortalama(), 1, 'POINT', 2, 'COMMA') + ' ₺' : '—'}"></td>
+        <td class="sayi" th:text="${m.varyans() != null ? #numbers.formatDecimal(m.varyans(), 1, 'POINT', 2, 'COMMA') : '—'}"></td>
+        <td class="sayi" th:text="${m.egitilenAySayisi()}"></td>
+        <td th:text="${m.sonAy() != null ? #temporals.format(m.sonAy(), 'MMM yyyy') : '—'}"></td>
+        <td class="eylem">
+            <form method="post" th:action="@{/admin/model/{id}/yeniden-egit(id=${m.hesapId()})}"
                   onsubmit="return confirm('Bu hesabin modeli sifirdan yeniden egitilecek. Emin misiniz?');">
-                <button type="submit">Yeniden eğit</button>
+                <button class="sessiz" type="submit">Yeniden eğit</button>
             </form>
         </td>
     </tr>
+    <tr th:if="${modeller.isEmpty()}"><td colspan="7" class="bos">Kayıt yok.</td></tr>
 </table>
 </main>
 </body>

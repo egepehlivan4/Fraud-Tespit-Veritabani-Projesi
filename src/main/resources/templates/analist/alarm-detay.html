@@ -2,74 +2,85 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Alarm Detay')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/analist/alarmlar}">&larr; Alarm listesi</a></p>
-<h2 th:text="'Alarm #' + ${alarm.id()}"></h2>
+<nav class="yol"><a th:href="@{/analist/alarmlar}">Alarmlar</a><span>/</span><span th:text="'#' + ${alarm.id()}"></span></nav>
+<div class="sayfa-baslik">
+    <div>
+        <h1><span th:text="'Alarm #' + ${alarm.id()}"></span></h1>
+    </div>
+</div>
 
 <div th:replace="~{fragments/layout :: flash}"></div>
 
-<table>
-    <tr><th>Tarih</th><td th:text="${#temporals.format(alarm.tarih(), 'dd.MM.yyyy HH:mm')}"></td></tr>
+<table class="ozellik">
+    <tr><th>Tarih</th><td th:text="${#temporals.format(alarm.tarih(), 'dd MMM yyyy, HH:mm')}"></td></tr>
     <tr><th>Müşteri</th><td th:text="${alarm.sahip()}"></td></tr>
     <tr><th>İşyeri</th><td th:text="${alarm.isyeriAdi()}"></td></tr>
-    <tr><th>Kart</th><td th:text="'•••• ' + ${alarm.kartSon4()}"></td></tr>
-    <tr><th>Tutar</th><td th:text="${alarm.tutar()} + ' TL'"></td></tr>
-    <tr><th>Toplam Risk Puanı</th><td th:text="${alarm.toplamPuan()}"></td></tr>
+    <tr><th>Kart</th><td class="mono" th:text="'•••• •••• •••• ' + ${alarm.kartSon4()}"></td></tr>
+    <tr><th>Tutar</th><td th:text="|${#numbers.formatDecimal(alarm.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td></tr>
+    <tr><th>Toplam risk puanı</th><td th:text="${alarm.toplamPuan()}"></td></tr>
     <tr><th>Durum</th><td><span class="rozet" th:classappend="${'rozet-' + alarm.durum()}" th:text="${alarm.durum()}"></span></td></tr>
-    <tr><th>Müşteri Teyidi</th>
+    <tr><th>Müşteri teyidi</th>
         <td th:text="${alarm.musteriTeyit() == null ? 'Cevap yok' : (alarm.musteriTeyit() ? 'Onayladı' : 'Reddetti')}"></td>
     </tr>
 </table>
 
-<section>
-    <h3>Kural Kırılımı</h3>
+<section class="bolum karar-form" th:if="${alarm.durum() == 'BEKLIYOR'}">
+    <h2>Karar</h2>
+    <p class="bolum-alt">FRAUD kararı kartı bloke eder, işlemi reddeder ve tutarı hesaba iade eder.</p>
+    <div class="form-alt">
+        <form method="post" th:action="@{/analist/alarmlar/{id}/karar(id=${alarm.id()})}">
+            <input type="hidden" name="karar" value="FRAUD">
+            <button class="fraud tehlike" type="submit">FRAUD — kartı blokla</button>
+        </form>
+        <form method="post" th:action="@{/analist/alarmlar/{id}/karar(id=${alarm.id()})}">
+            <input type="hidden" name="karar" value="TEMIZ">
+            <button class="temiz" type="submit">TEMIZ — işlem geçerli</button>
+        </form>
+    </div>
+</section>
+
+<section class="bolum">
+    <h2>Kural Kırılımı</h2>
     <table>
-        <tr><th>Kural</th><th>Puan</th><th>Açıklama</th></tr>
+        <tr><th>Kural</th><th class="sayi">Puan</th><th>Açıklama</th></tr>
         <tr th:each="k : ${aciklama}">
             <td th:text="${k.kural()}"></td>
-            <td th:text="${k.puan()}"></td>
-            <td th:text="${k.aciklama()}"></td>
+            <td class="sayi" th:text="${k.puan()}"></td>
+            <td class="soluk" th:text="${k.aciklama()}"></td>
         </tr>
+        <tr th:if="${aciklama.isEmpty()}"><td colspan="3" class="bos">Kayıt yok.</td></tr>
     </table>
 </section>
 
-<section>
-    <h3>Müşterinin Son İşlemleri</h3>
+<section class="bolum" th:if="${!fraudHalkasi.isEmpty()}">
+    <h2>Bağlı hesaplar</h2>
+    <p class="not-kutu uyari"><strong>Uyarı:</strong> Bu hesapla cihaz paylaşan bağlı hesaplar bulundu.</p>
     <table>
-        <tr><th>Tarih</th><th>İşyeri</th><th>Kart</th><th>Tutar</th><th>Durum</th></tr>
-        <tr th:each="i : ${sonIslemler}">
-            <td th:text="${#temporals.format(i.tarih(), 'dd.MM.yyyy HH:mm')}"></td>
-            <td th:text="${i.isyeriAdi()}"></td>
-            <td th:text="'•••• ' + ${i.kartSon4()}"></td>
-            <td th:text="${i.tutar()} + ' TL'"></td>
-            <td><span class="rozet" th:classappend="${'rozet-' + i.durum()}" th:text="${i.durum()}"></span></td>
-        </tr>
-    </table>
-</section>
-
-<div class="uyari" th:if="${!fraudHalkasi.isEmpty()}">
-    <strong>Uyarı:</strong> Bu hesapla cihaz paylaşan bağlı hesaplar bulundu.
-    <table>
-        <tr><th>Hesap Id</th><th>Sahibi</th><th>Derinlik</th></tr>
+        <tr><th>Hesap Id</th><th>Sahibi</th><th class="sayi">Derinlik</th></tr>
         <tr th:each="f : ${fraudHalkasi}">
             <td th:text="${f.hesapId()}"></td>
             <td th:text="${f.sahibi()}"></td>
-            <td th:text="${f.derinlik()}"></td>
+            <td class="sayi" th:text="${f.derinlik()}"></td>
         </tr>
     </table>
-</div>
+</section>
 
-<section class="karar-form" th:if="${alarm.durum() == 'BEKLIYOR'}">
-    <h3>Karar</h3>
-    <form class="satir-form" method="post" th:action="@{/analist/alarmlar/{id}/karar(id=${alarm.id()})}">
-        <input type="hidden" name="karar" value="FRAUD">
-        <button class="fraud" type="submit">FRAUD — kartı blokla</button>
-    </form>
-    <form class="satir-form" method="post" th:action="@{/analist/alarmlar/{id}/karar(id=${alarm.id()})}">
-        <input type="hidden" name="karar" value="TEMIZ">
-        <button class="temiz" type="submit">TEMIZ — işlem geçerli</button>
-    </form>
+<section class="bolum">
+    <h2>Müşterinin Son İşlemleri</h2>
+    <table>
+        <tr><th>Tarih</th><th>İşyeri</th><th>Kart</th><th class="sayi">Tutar</th><th>Durum</th></tr>
+        <tr th:each="i : ${sonIslemler}">
+            <td th:text="${#temporals.format(i.tarih(), 'dd MMM yyyy, HH:mm')}"></td>
+            <td th:text="${i.isyeriAdi()}"></td>
+            <td class="mono" th:text="'•••• ' + ${i.kartSon4()}"></td>
+            <td class="sayi" th:text="|${#numbers.formatDecimal(i.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
+            <td><span th:if="${i.durum() != 'ONAYLANDI'}" class="rozet" th:classappend="${'rozet-' + i.durum()}" th:text="${i.durum()}"></span>
+                <span th:if="${i.durum() == 'ONAYLANDI'}" class="soluk">ONAYLANDI</span></td>
+        </tr>
+        <tr th:if="${sonIslemler.isEmpty()}"><td colspan="5" class="bos">Kayıt yok.</td></tr>
+    </table>
 </section>
 </main>
 </body>

@@ -2,32 +2,34 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Bekleyen Onay')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/musteri}">&larr; Ana sayfa</a></p>
-<h2>Bekleyen Onay</h2>
-<p>Aşağıdaki işlemler güvenlik kontrolüne alındı. Bu işlemi siz mi yaptınız?</p>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Bekleyen Onay</h1>
+        <p>Aşağıdaki işlemler güvenlik kontrolüne alındı. Bu işlemi siz mi yaptınız?</p>
+    </div>
+</div>
 
 <div th:replace="~{fragments/layout :: flash}"></div>
 
-<p th:if="${bekleyenler.isEmpty()}">Bekleyen onayınız yok.</p>
-
-<table th:if="${!bekleyenler.isEmpty()}">
-    <tr><th>Tarih</th><th>İşyeri</th><th>Tutar</th><th>İşlemler</th></tr>
+<table>
+    <tr><th>Tarih</th><th>İşyeri</th><th class="sayi">Tutar</th><th></th></tr>
     <tr th:each="b : ${bekleyenler}">
-        <td th:text="${#temporals.format(b.tarih(), 'dd.MM.yyyy HH:mm')}"></td>
+        <td th:text="${#temporals.format(b.tarih(), 'dd MMM yyyy, HH:mm')}"></td>
         <td th:text="${b.isyeriAdi()}"></td>
-        <td th:text="${b.tutar()} + ' TL'"></td>
-        <td>
-            <form class="satir-form" method="post" th:action="@{/musteri/bekleyen-onay/{id}/onayla(id=${b.alarmId()})}">
+        <td class="sayi" th:text="|${#numbers.formatDecimal(b.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
+        <td class="eylem">
+            <form method="post" th:action="@{/musteri/bekleyen-onay/{id}/onayla(id=${b.alarmId()})}">
                 <button class="onayla" type="submit">Ben yaptım</button>
             </form>
-            <form class="satir-form" method="post" th:action="@{/musteri/bekleyen-onay/{id}/reddet(id=${b.alarmId()})}"
+            <form method="post" th:action="@{/musteri/bekleyen-onay/{id}/reddet(id=${b.alarmId()})}"
                   onsubmit="return confirm('Bu işlemi siz yapmadıysanız kartınız bloke edilecek ve tutar iade edilecektir. Onaylıyor musunuz?');">
-                <button class="reddet" type="submit">Ben yapmadım</button>
+                <button class="reddet tehlike" type="submit">Ben yapmadım</button>
             </form>
         </td>
     </tr>
+    <tr th:if="${bekleyenler.isEmpty()}"><td colspan="4" class="bos">Bekleyen onayınız yok.</td></tr>
 </table>
 </main>
 </body>

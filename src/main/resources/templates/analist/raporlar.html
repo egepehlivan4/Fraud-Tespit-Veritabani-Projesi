@@ -2,38 +2,50 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Şehir / Kategori Raporu')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/analist}">&larr; Analist ana sayfa</a></p>
-<h2>Şehir / Kategori Raporu</h2>
-<p><a th:href="@{/analist/raporlar/fraud-halkasi}">Fraud Halkası Sorgulama &rarr;</a></p>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Şehir / Kategori Raporu</h1>
+        <p>Şehir ve kategoriye göre işlem, alarm ve fraud sayıları.</p>
+    </div>
+    <div class="aksiyon"><a class="dugme" th:href="@{/analist/raporlar/fraud-halkasi}"><svg th:replace="~{fragments/layout :: ikon('network')}"></svg>Fraud halkası sorgula</a></div>
+</div>
 
 <form class="filtre" method="get" th:action="@{/analist/raporlar}">
-    <label>Başlangıç: <input type="date" name="bas" th:value="${bas}"></label>
-    <label>Bitiş: <input type="date" name="bit" th:value="${bit}"></label>
+    <label>Başlangıç <input type="date" name="bas" th:value="${bas}"></label>
+    <label>Bitiş <input type="date" name="bit" th:value="${bit}"></label>
     <button type="submit">Filtrele</button>
 </form>
 
-<canvas id="grafik" width="760" height="320"></canvas>
+<div class="grafik"><canvas id="grafik"></canvas></div>
 
 <table>
-    <tr><th>Şehir</th><th>Kategori</th><th>İşlem Sayısı</th><th>Alarm Sayısı</th><th>Fraud Sayısı</th><th>Alarm Oranı (%)</th></tr>
+    <tr><th>Şehir</th><th>Kategori</th><th class="sayi">İşlem Sayısı</th><th class="sayi">Alarm Sayısı</th><th class="sayi">Fraud Sayısı</th><th class="sayi">Alarm Oranı (%)</th></tr>
     <tr th:each="s : ${satirlar}">
         <td th:text="${s.sehir()}"></td>
         <td th:text="${s.kategori()}"></td>
-        <td th:text="${s.islemSayisi()}"></td>
-        <td th:text="${s.alarmSayisi()}"></td>
-        <td th:text="${s.fraudSayisi()}"></td>
-        <td th:text="${s.alarmOrani()}"></td>
+        <td class="sayi" th:text="${s.islemSayisi()}"></td>
+        <td class="sayi" th:text="${s.alarmSayisi()}"></td>
+        <td class="sayi" th:text="${s.fraudSayisi()}"></td>
+        <td class="sayi" th:text="${#numbers.formatDecimal(s.alarmOrani(), 1, 'POINT', 2, 'COMMA')}"></td>
     </tr>
+    <tr th:if="${satirlar.isEmpty()}"><td colspan="6" class="bos">Bu tarih aralığında işlem yok.</td></tr>
 </table>
 
 <script th:src="@{/js/chart.umd.min.js}"></script>
 <script th:inline="javascript">
 /*<![CDATA[*/
-// Renkler ortak CSS'teki değişkenlerden okunur (static/css/app.css :root)
+// Renkler ortak CSS'teki değişkenlerden okunur (static/css/app.css :root):
+// tek vurgu rengi + gri; ızgara çok soluk, efsane sade.
 var css = getComputedStyle(document.documentElement);
 function renk(ad) { return css.getPropertyValue(ad).trim(); }
+Chart.defaults.font.family = css.getPropertyValue('--font');
+Chart.defaults.font.size = 12;
+Chart.defaults.color = renk('--g-500');
+Chart.defaults.borderColor = renk('--g-100');
+Chart.defaults.plugins.legend.labels.boxWidth = 12;
+Chart.defaults.plugins.legend.labels.boxHeight = 2;
 var etiketler = /*[[${etiketler}]]*/ [];
 var oranlar = /*[[${oranlar}]]*/ [];
 
@@ -41,9 +53,18 @@ new Chart(document.getElementById('grafik'), {
     type: 'bar',
     data: {
         labels: etiketler,
-        datasets: [{ label: 'Alarm Oranı (%)', data: oranlar, backgroundColor: renk('--altin'), borderRadius: 4 }]
+        datasets: [{ label: 'Alarm Oranı (%)', data: oranlar, backgroundColor: renk('--vurgu'), maxBarThickness: 14 }]
     },
-    options: { scales: { y: { beginAtZero: true } } }
+    options: {
+        indexAxis: 'y',   // yatay çubuk: şehir — kategori adlarının hepsi okunur
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { beginAtZero: true, border: { display: false }, title: { display: true, text: 'Alarm oranı (%)' } },
+            y: { grid: { display: false } }
+        }
+    }
 });
 /*]]>*/
 </script>

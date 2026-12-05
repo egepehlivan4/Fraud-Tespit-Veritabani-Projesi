@@ -3,68 +3,76 @@
       xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <!--
     Ortak parçalar — her sayfa bunları th:replace ile kullanır:
-      head(baslik) : <head> (karakter seti, başlık, tek CSS dosyası)
-      menu         : üst menü, giriş yapan kullanıcının rolüne göre bağlantılar
+      head(baslik) : <head> (karakter seti, başlık, tek CSS dosyası, arayüz yardımcı JS'i)
+      menu         : soldaki sabit kenar menü, giriş yapan kullanıcının rolüne göre bağlantılar
+      ikon(ad)     : yerel Lucide SVG sprite'ından tek ikon (css/icons/lucide.svg)
       flash        : "bilgi" / "hata" mesajları (controller'ın model'e koyduğu)
-    Tüm stil static/css/app.css'te; hiçbir dosya internetten (CDN) gelmez.
+    Tüm stil static/css/app.css'te; font, ikon ve JS yereldir, hiçbir dosya CDN'den gelmez.
 -->
 
 <head th:fragment="head(baslik)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${baslik} + ' — Fraud Tespit Sistemi'">Fraud Tespit Sistemi</title>
+    <title th:text="${baslik} + ' — Fraud Tespit'">Fraud Tespit</title>
+    <link rel="preload" th:href="@{/css/fonts/Inter-Regular.woff2}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/arayuz.js}" defer></script>
 </head>
 
 <body>
 
-<header class="ust" th:fragment="menu">
-    <div class="ust-ic">
-        <!-- logo, rolün ana sayfasına gider -->
-        <a class="marka" sec:authorize="hasRole('MUSTERI')" th:href="@{/musteri}">Fraud<span>·</span>Tespit</a>
-        <a class="marka" sec:authorize="hasRole('ANALIST')" th:href="@{/analist}">Fraud<span>·</span>Tespit</a>
-        <a class="marka" sec:authorize="hasRole('ADMIN')" th:href="@{/admin}">Fraud<span>·</span>Tespit</a>
-        <span class="marka" sec:authorize="!isAuthenticated()">Fraud<span>·</span>Tespit</span>
+<svg th:fragment="ikon(ad)" class="ikon" aria-hidden="true"><use th:href="@{/css/icons/lucide.svg} + '#' + ${ad}"></use></svg>
 
-        <nav class="menu" sec:authorize="hasRole('MUSTERI')">
-            <a th:href="@{/musteri/kartlarim}">Kartlarım</a>
-            <a th:href="@{/musteri/harcama-yap}">Harcama Yap</a>
-            <a th:href="@{/musteri/islemlerim}">İşlemlerim</a>
-            <a th:href="@{/musteri/harcama-profilim}">Harcama Profilim</a>
-            <a th:href="@{/musteri/bekleyen-onay}">Bekleyen Onay</a>
-            <a th:href="@{/musteri/bildirimlerim}">Bildirimler</a>
-            <a th:href="@{/musteri/ayarlarim}">Ayarlar</a>
-        </nav>
+<aside class="yan" th:fragment="menu"><div class="yan-ic">
+    <!-- logo, rolün ana sayfasına gider -->
+    <a class="marka" sec:authorize="hasRole('MUSTERI')" th:href="@{/musteri}"><span class="marka-isaret"><svg th:replace="~{fragments/layout :: ikon('shield-check')}"></svg></span>Fraud Tespit</a>
+    <a class="marka" sec:authorize="hasRole('ANALIST')" th:href="@{/analist}"><span class="marka-isaret"><svg th:replace="~{fragments/layout :: ikon('shield-check')}"></svg></span>Fraud Tespit</a>
+    <a class="marka" sec:authorize="hasRole('ADMIN')" th:href="@{/admin}"><span class="marka-isaret"><svg th:replace="~{fragments/layout :: ikon('shield-check')}"></svg></span>Fraud Tespit</a>
 
-        <nav class="menu" sec:authorize="hasRole('ANALIST')">
-            <a th:href="@{/analist/alarmlar}">Alarmlar</a>
-            <a th:href="@{/analist/raporlar}">Raporlar</a>
-            <a th:href="@{/analist/raporlar/fraud-halkasi}">Fraud Halkası</a>
-        </nav>
+    <nav class="menu" sec:authorize="hasRole('MUSTERI')">
+        <a th:href="@{/musteri}"><svg th:replace="~{fragments/layout :: ikon('layout-dashboard')}"></svg>Ana sayfa</a>
+        <a th:href="@{/musteri/kartlarim}"><svg th:replace="~{fragments/layout :: ikon('credit-card')}"></svg>Kartlarım</a>
+        <a th:href="@{/musteri/harcama-yap}"><svg th:replace="~{fragments/layout :: ikon('shopping-bag')}"></svg>Harcama Yap</a>
+        <a th:href="@{/musteri/islemlerim}"><svg th:replace="~{fragments/layout :: ikon('receipt-text')}"></svg>İşlemlerim</a>
+        <a th:href="@{/musteri/harcama-profilim}"><svg th:replace="~{fragments/layout :: ikon('chart-line')}"></svg>Harcama Profilim</a>
+        <a th:href="@{/musteri/bekleyen-onay}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg>Bekleyen Onay</a>
+        <a th:href="@{/musteri/bildirimlerim}"><svg th:replace="~{fragments/layout :: ikon('bell')}"></svg>Bildirimler</a>
+        <a th:href="@{/musteri/ayarlarim}"><svg th:replace="~{fragments/layout :: ikon('settings')}"></svg>Ayarlar</a>
+    </nav>
 
-        <nav class="menu" sec:authorize="hasRole('ADMIN')">
-            <a th:href="@{/admin/kullanicilar}">Kullanıcılar</a>
-            <a th:href="@{/admin/isyeriler}">İşyerleri</a>
-            <a th:href="@{/admin/kartlar}">Kartlar</a>
-            <a th:href="@{/admin/kurallar}">Kurallar</a>
-            <a th:href="@{/admin/islem-simulatoru}">Simülatör</a>
-            <a th:href="@{/admin/model}">Model</a>
-            <a th:href="@{/admin/denetim-log}">Denetim Log</a>
-            <span class="ayrac"></span>
-            <a th:href="@{/analist/alarmlar}">Alarmlar</a>
-            <a th:href="@{/analist/raporlar}">Raporlar</a>
-            <a th:href="@{/analist/raporlar/fraud-halkasi}">Fraud Halkası</a>
-        </nav>
+    <nav class="menu" sec:authorize="hasRole('ANALIST')">
+        <a th:href="@{/analist}"><svg th:replace="~{fragments/layout :: ikon('layout-dashboard')}"></svg>Ana sayfa</a>
+        <a th:href="@{/analist/alarmlar}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg>Alarmlar</a>
+        <a th:href="@{/analist/raporlar}"><svg th:replace="~{fragments/layout :: ikon('chart-column')}"></svg>Raporlar</a>
+        <a th:href="@{/analist/raporlar/fraud-halkasi}"><svg th:replace="~{fragments/layout :: ikon('network')}"></svg>Fraud Halkası</a>
+    </nav>
 
-        <div class="kullanici" sec:authorize="isAuthenticated()">
-            <span><strong sec:authentication="principal.adSoyad">Ad Soyad</strong>
-                · <span sec:authentication="principal.rolAdi">ROL</span></span>
-            <form method="post" th:action="@{/logout}">
-                <button type="submit">Çıkış</button>
-            </form>
+    <nav class="menu" sec:authorize="hasRole('ADMIN')">
+        <a th:href="@{/admin}"><svg th:replace="~{fragments/layout :: ikon('layout-dashboard')}"></svg>Ana sayfa</a>
+        <div class="menu-grup">Yönetim</div>
+        <a th:href="@{/admin/kullanicilar}"><svg th:replace="~{fragments/layout :: ikon('users')}"></svg>Kullanıcılar</a>
+        <a th:href="@{/admin/isyeriler}"><svg th:replace="~{fragments/layout :: ikon('store')}"></svg>İşyerleri</a>
+        <a th:href="@{/admin/kartlar}"><svg th:replace="~{fragments/layout :: ikon('credit-card')}"></svg>Kartlar</a>
+        <a th:href="@{/admin/kurallar}"><svg th:replace="~{fragments/layout :: ikon('sliders-horizontal')}"></svg>Kurallar</a>
+        <a th:href="@{/admin/islem-simulatoru}"><svg th:replace="~{fragments/layout :: ikon('flask-conical')}"></svg>İşlem Simülatörü</a>
+        <a th:href="@{/admin/model}"><svg th:replace="~{fragments/layout :: ikon('brain-circuit')}"></svg>Model</a>
+        <a th:href="@{/admin/denetim-log}"><svg th:replace="~{fragments/layout :: ikon('history')}"></svg>Denetim Log</a>
+        <div class="menu-grup">Analiz</div>
+        <a th:href="@{/analist/alarmlar}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg>Alarmlar</a>
+        <a th:href="@{/analist/raporlar}"><svg th:replace="~{fragments/layout :: ikon('chart-column')}"></svg>Raporlar</a>
+        <a th:href="@{/analist/raporlar/fraud-halkasi}"><svg th:replace="~{fragments/layout :: ikon('network')}"></svg>Fraud Halkası</a>
+    </nav>
+
+    <div class="kullanici" sec:authorize="isAuthenticated()">
+        <div class="kullanici-ad">
+            <strong sec:authentication="principal.adSoyad">Ad Soyad</strong>
+            <span sec:authentication="principal.rolAdi">ROL</span>
         </div>
+        <form method="post" th:action="@{/logout}">
+            <button type="submit" title="Çıkış" aria-label="Çıkış"><svg th:replace="~{fragments/layout :: ikon('log-out')}"></svg></button>
+        </form>
     </div>
-</header>
+</div></aside>
 
 <div th:fragment="flash" th:remove="tag">
     <p th:if="${bilgi}" class="bilgi" th:text="${bilgi}"></p>
