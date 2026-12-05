@@ -1,19 +1,10 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Yeni Kural</title>
-    <style>
-        body { font-family: sans-serif; max-width: 480px; margin: 40px auto; }
-        label { display: block; margin-top: 12px; }
-        input, select { width: 100%; padding: 6px; box-sizing: border-box; }
-        button { margin-top: 20px; padding: 8px 16px; }
-        dl { background: #f5f5f5; padding: 10px 16px; font-size: 0.9em; }
-        dt { font-weight: bold; margin-top: 8px; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Yeni Kural')}"></head>
 <body>
-<p><a th:href="@{/admin/kurallar}">&larr; Kural listesi</a></p>
+<header th:replace="~{fragments/layout :: menu}"></header>
+<main class="sayfa">
+<p class="geri"><a th:href="@{/admin/kurallar}">&larr; Kural listesi</a></p>
 <h2>Yeni Kural Ekle</h2>
 
 <dl>
@@ -40,5 +31,6 @@ kademeli eşikler) — her biri bağımsız değerlendirilir ve puanları toplan
     </label>
     <button type="submit">Kaydet</button>
 </form>
+</main>
 </body>
 </html>

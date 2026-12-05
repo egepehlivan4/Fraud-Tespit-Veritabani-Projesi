@@ -1,18 +1,10 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Kullanıcı Düzenle</title>
-    <style>
-        body { font-family: sans-serif; max-width: 400px; margin: 40px auto; }
-        label { display: block; margin-top: 12px; }
-        input, select { width: 100%; padding: 6px; box-sizing: border-box; }
-        input[type=checkbox] { width: auto; }
-        button { margin-top: 20px; padding: 8px 16px; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Kullanıcı Düzenle')}"></head>
 <body>
-<p><a th:href="@{/admin/kullanicilar}">&larr; Kullanıcı listesi</a></p>
+<header th:replace="~{fragments/layout :: menu}"></header>
+<main class="sayfa">
+<p class="geri"><a th:href="@{/admin/kullanicilar}">&larr; Kullanıcı listesi</a></p>
 <h2>Kullanıcı Düzenle</h2>
 
 <form method="post" th:action="@{/admin/kullanicilar/{id}(id=${kullanici.id()})}">
@@ -31,5 +23,6 @@
     <label>Yeni Şifre (boş bırakılırsa değişmez) <input type="password" name="sifre"></label>
     <button type="submit">Kaydet</button>
 </form>
+</main>
 </body>
 </html>

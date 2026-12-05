@@ -1,27 +1,13 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Alarm Detay</title>
-    <style>
-        body { font-family: sans-serif; max-width: 800px; margin: 40px auto; }
-        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-        th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
-        .bilgi { color: #2e7d32; }
-        .hata { color: #b00020; }
-        .uyari { background: #fff3cd; border: 1px solid #ffecb5; padding: 10px; margin-top: 16px; }
-        .karar-form { margin-top: 16px; }
-        button.fraud { background: #b00020; color: #fff; border: none; padding: 8px 16px; margin-right: 8px; }
-        button.temiz { background: #2e7d32; color: #fff; border: none; padding: 8px 16px; }
-        section { margin-top: 24px; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Alarm Detay')}"></head>
 <body>
-<p><a th:href="@{/analist/alarmlar}">&larr; Alarm listesi</a></p>
+<header th:replace="~{fragments/layout :: menu}"></header>
+<main class="sayfa">
+<p class="geri"><a th:href="@{/analist/alarmlar}">&larr; Alarm listesi</a></p>
 <h2 th:text="'Alarm #' + ${alarm.id()}"></h2>
 
-<p th:if="${bilgi}" class="bilgi" th:text="${bilgi}"></p>
-<p th:if="${hata}" class="hata" th:text="${hata}"></p>
+<div th:replace="~{fragments/layout :: flash}"></div>
 
 <table>
     <tr><th>Tarih</th><td th:text="${#temporals.format(alarm.tarih(), 'dd.MM.yyyy HH:mm')}"></td></tr>
@@ -30,7 +16,7 @@
     <tr><th>Kart</th><td th:text="'•••• ' + ${alarm.kartSon4()}"></td></tr>
     <tr><th>Tutar</th><td th:text="${alarm.tutar()} + ' TL'"></td></tr>
     <tr><th>Toplam Risk Puanı</th><td th:text="${alarm.toplamPuan()}"></td></tr>
-    <tr><th>Durum</th><td th:text="${alarm.durum()}"></td></tr>
+    <tr><th>Durum</th><td><span class="rozet" th:classappend="${'rozet-' + alarm.durum()}" th:text="${alarm.durum()}"></span></td></tr>
     <tr><th>Müşteri Teyidi</th>
         <td th:text="${alarm.musteriTeyit() == null ? 'Cevap yok' : (alarm.musteriTeyit() ? 'Onayladı' : 'Reddetti')}"></td>
     </tr>
@@ -57,7 +43,7 @@
             <td th:text="${i.isyeriAdi()}"></td>
             <td th:text="'•••• ' + ${i.kartSon4()}"></td>
             <td th:text="${i.tutar()} + ' TL'"></td>
-            <td th:text="${i.durum()}"></td>
+            <td><span class="rozet" th:classappend="${'rozet-' + i.durum()}" th:text="${i.durum()}"></span></td>
         </tr>
     </table>
 </section>
@@ -85,5 +71,6 @@
         <button class="temiz" type="submit">TEMIZ — işlem geçerli</button>
     </form>
 </section>
+</main>
 </body>
 </html>
