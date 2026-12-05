@@ -2,26 +2,29 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Bildirimlerim')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/musteri}">&larr; Ana sayfa</a></p>
-<h2>Bildirimlerim</h2>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Bildirimlerim</h1>
+        <p>Güvenlik teyitleri ve bütçe uyarılarınız.</p>
+    </div>
+</div>
 
-<p th:if="${bildirimler.isEmpty()}">Hiç bildiriminiz yok.</p>
-
-<table th:if="${!bildirimler.isEmpty()}">
+<table>
     <tr><th>Tarih</th><th>Tip</th><th>Mesaj</th><th></th></tr>
     <tr th:each="b : ${bildirimler}" th:class="${b.okundu()} ? '' : 'okunmamis'">
-        <td th:text="${#temporals.format(b.olusturma(), 'dd.MM.yyyy HH:mm')}"></td>
+        <td th:text="${#temporals.format(b.olusturma(), 'dd MMM yyyy, HH:mm')}"></td>
         <td><span class="rozet" th:classappend="${'rozet-' + b.tip()}" th:text="${b.tip()}"></span></td>
         <td th:text="${b.mesaj()}"></td>
-        <td>
-            <form class="satir-form" method="post" th:if="${!b.okundu()}"
+        <td class="eylem">
+            <form method="post" th:if="${!b.okundu()}"
                   th:action="@{/musteri/bildirimlerim/{id}/okundu(id=${b.id()})}">
-                <button type="submit">Okundu işaretle</button>
+                <button class="sessiz" type="submit">Okundu işaretle</button>
             </form>
         </td>
     </tr>
+    <tr th:if="${bildirimler.isEmpty()}"><td colspan="4" class="bos">Hiç bildiriminiz yok.</td></tr>
 </table>
 </main>
 </body>

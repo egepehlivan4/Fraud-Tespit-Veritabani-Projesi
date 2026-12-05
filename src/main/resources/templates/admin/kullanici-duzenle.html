@@ -2,12 +2,16 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Kullanıcı Düzenle')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/admin/kullanicilar}">&larr; Kullanıcı listesi</a></p>
-<h2>Kullanıcı Düzenle</h2>
+<nav class="yol"><a th:href="@{/admin/kullanicilar}">Kullanıcılar</a><span>/</span><span>Düzenle</span></nav>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Kullanıcı Düzenle</h1>
+    </div>
+</div>
 
-<form method="post" th:action="@{/admin/kullanicilar/{id}(id=${kullanici.id()})}">
+<form class="form" method="post" th:action="@{/admin/kullanicilar/{id}(id=${kullanici.id()})}">
     <label>Ad Soyad <input type="text" name="adSoyad" th:value="${kullanici.adSoyad()}" required></label>
     <label>Email <input type="email" name="email" th:value="${kullanici.email()}" required></label>
     <label>Rol
@@ -16,12 +20,15 @@
                     th:selected="${r.id() == kullanici.rolId()}"></option>
         </select>
     </label>
-    <label>
+    <label class="secim">
         <input type="checkbox" name="aktif" value="true" th:checked="${kullanici.aktif()}">
-        Aktif
+        <span>Aktif</span>
     </label>
-    <label>Yeni Şifre (boş bırakılırsa değişmez) <input type="password" name="sifre"></label>
-    <button type="submit">Kaydet</button>
+    <label>Yeni şifre
+        <input type="password" name="sifre">
+        <span class="ipucu">Boş bırakılırsa şifre değişmez.</span>
+    </label>
+    <div class="form-alt"><button class="birincil" type="submit">Kaydet</button></div>
 </form>
 </main>
 </body>

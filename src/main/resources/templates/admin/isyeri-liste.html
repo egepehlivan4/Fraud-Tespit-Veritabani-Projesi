@@ -2,31 +2,34 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('İşyeri Yönetimi')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/admin}">&larr; Admin ana sayfa</a></p>
-<h2>İşyeri Yönetimi</h2>
+<div class="sayfa-baslik">
+    <div>
+        <h1>İşyeri Yönetimi</h1>
+        <p>İşlemi olan bir işyeri silinemez.</p>
+    </div>
+    <div class="aksiyon"><a class="dugme birincil" th:href="@{/admin/isyeriler/yeni}"><svg th:replace="~{fragments/layout :: ikon('plus')}"></svg>Yeni işyeri</a></div>
+</div>
 
 <div th:replace="~{fragments/layout :: flash}"></div>
 
-<p><a th:href="@{/admin/isyeriler/yeni}">+ Yeni işyeri ekle</a></p>
-
 <table>
-    <tr><th>Id</th><th>Ad</th><th>Kategori</th><th>Şehir</th><th>İşlemler</th></tr>
+    <tr><th>Id</th><th>Ad</th><th>Kategori</th><th>Şehir</th><th></th></tr>
     <tr th:each="y : ${isyeriler}">
         <td th:text="${y.id()}"></td>
         <td th:text="${y.ad()}"></td>
         <td th:text="${y.kategoriAdi()}"></td>
         <td th:text="${y.sehirAdi()}"></td>
-        <td>
-            <a th:href="@{/admin/isyeriler/{id}/duzenle(id=${y.id()})}">Düzenle</a>
-            &nbsp;
-            <form class="satir-form" method="post" th:action="@{/admin/isyeriler/{id}/sil(id=${y.id()})}"
+        <td class="eylem">
+            <a class="dugme sessiz" th:href="@{/admin/isyeriler/{id}/duzenle(id=${y.id()})}">Düzenle</a>
+            <form method="post" th:action="@{/admin/isyeriler/{id}/sil(id=${y.id()})}"
                   onsubmit="return confirm('Bu işyerini silmek istediğinize emin misiniz?');">
-                <button type="submit">Sil</button>
+                <button class="sessiz tehlike-yazi" type="submit">Sil</button>
             </form>
         </td>
     </tr>
+    <tr th:if="${isyeriler.isEmpty()}"><td colspan="5" class="bos">Kayıt yok.</td></tr>
 </table>
 </main>
 </body>

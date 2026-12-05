@@ -2,41 +2,46 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Kural Yönetimi')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/admin}">&larr; Admin ana sayfa</a></p>
-<h2>Kural Yönetimi</h2>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Kural Yönetimi</h1>
+        <p>Her işlem aktif kurallardan geçer; tetiklenen kuralların puanları toplanır.</p>
+    </div>
+    <div class="aksiyon"><a class="dugme birincil" th:href="@{/admin/kurallar/yeni}"><svg th:replace="~{fragments/layout :: ikon('plus')}"></svg>Yeni kural</a></div>
+</div>
 
 <div th:replace="~{fragments/layout :: flash}"></div>
 
-<p><a th:href="@{/admin/kurallar/yeni}">+ Yeni kural ekle</a></p>
-
 <table>
-    <tr><th>Id</th><th>Tip</th><th>Ad</th><th>Puan</th><th>Eşik</th><th>Durum</th><th>İşlemler</th></tr>
+    <tr><th>Id</th><th>Tip</th><th>Ad</th><th class="sayi">Puan</th><th class="sayi">Eşik</th><th>Durum</th><th></th></tr>
     <tr th:each="k : ${kurallar}" th:class="${k.aktif()} ? '' : 'pasif'">
         <td th:text="${k.id()}"></td>
-        <td th:text="${k.kod()}"></td>
+        <td class="mono" th:text="${k.kod()}"></td>
         <td th:text="${k.ad()}"></td>
-        <td th:text="${k.puan()}"></td>
-        <td th:text="${k.esik() != null ? k.esik() : '—'}"></td>
+        <td class="sayi" th:text="${k.puan()}"></td>
+        <td class="sayi" th:text="${k.esik() != null ? k.esik() : '—'}"></td>
         <td><span class="rozet" th:classappend="${k.aktif()} ? 'rozet-AKTIF' : 'rozet-PASIF'" th:text="${k.aktif()} ? 'Aktif' : 'Pasif'"></span></td>
-        <td>
-            <a th:href="@{/admin/kurallar/{id}/duzenle(id=${k.id()})}">Düzenle</a>
-            &nbsp;
-            <form class="satir-form" method="post" th:action="@{/admin/kurallar/{id}/sil(id=${k.id()})}"
+        <td class="eylem">
+            <a class="dugme sessiz" th:href="@{/admin/kurallar/{id}/duzenle(id=${k.id()})}">Düzenle</a>
+            <form method="post" th:action="@{/admin/kurallar/{id}/sil(id=${k.id()})}"
                   onsubmit="return confirm('Bu kuralı silmek/pasif yapmak istediğinize emin misiniz?');">
-                <button type="submit">Sil</button>
+                <button class="sessiz tehlike-yazi" type="submit">Sil</button>
             </form>
         </td>
     </tr>
+    <tr th:if="${kurallar.isEmpty()}"><td colspan="7" class="bos">Kayıt yok.</td></tr>
 </table>
 
-<form class="esik-form" method="post" th:action="@{/admin/kurallar/alarm-esik}">
-    <strong>Alarm Eşiği (ALARM_ESIK)</strong>
-    <p>Toplam risk puanı bu değere ulaşan/geçen işlemler için alarm açılır.</p>
-    <input type="number" step="0.01" name="deger" th:value="${alarmEsik}" required>
-    <button type="submit">Güncelle</button>
-</form>
+<section class="bolum">
+    <h2>Alarm eşiği</h2>
+    <p class="bolum-alt">Toplam risk puanı bu değere ulaşan/geçen işlemler için alarm açılır (ALARM_ESIK).</p>
+    <form class="filtre esik-form" method="post" th:action="@{/admin/kurallar/alarm-esik}">
+        <label>Eşik <input type="number" step="0.01" name="deger" th:value="${alarmEsik}" required></label>
+        <button type="submit">Güncelle</button>
+    </form>
+</section>
 </main>
 </body>
 </html>

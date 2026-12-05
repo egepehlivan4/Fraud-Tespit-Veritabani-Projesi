@@ -2,12 +2,12 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Hata')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<div class="hata-kutu">
-    <h2>İşlem gerçekleştirilemedi</h2>
-    <p class="mesaj" th:text="${mesaj}"></p>
-    <a href="javascript:history.back()">Geri dön</a>
+<div class="hata-sayfa">
+    <div class="sayfa-baslik"><div><h1>İşlem gerçekleştirilemedi</h1></div></div>
+    <p class="hata mesaj" th:text="${mesaj}"></p>
+    <a class="dugme" href="javascript:history.back()">Geri dön</a>
 </div>
 </main>
 </body>

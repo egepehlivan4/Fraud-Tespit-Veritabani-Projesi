@@ -102,7 +102,7 @@ get analist@demo.com /analist/raporlar
 bekle "9 rapor grafiği (sayfa açıldı)" 'id="grafik"'
 bekle "9 rapor tablosu (sayfa açıldı)" "Alarm Oranı (%)"
 tr -d '\n ' < "$D/son.html" > "$D/tek.html"; mv "$D/tek.html" "$D/son.html"
-grep -oE '<td>İzmir</td><td>Elektronik</td><td>[0-9]+</td><td>2</td><td>2</td>' "$D/son.html" >/dev/null \
+grep -oE '<td>İzmir</td><td>Elektronik</td><td[^>]*>[0-9]+</td><td[^>]*>2</td><td[^>]*>2</td>' "$D/son.html" >/dev/null \
     && echo "ok   9 İzmir/Elektronik: Alarm 2, Fraud 2" || { echo "FAIL 9 İzmir/Elektronik sayıları"; HATA=1; }
 
 # 10) Fraud halkası
@@ -110,7 +110,7 @@ get analist@demo.com "/analist/raporlar/fraud-halkasi?hesapId=4"
 bekle "10 halka Elif" "Elif Şahin"
 bekle "10 halka Mehmet" "Mehmet Kaya"
 tr -d '\n ' < "$D/son.html" > "$D/tek.html"
-grep -q '<td>5</td><td>ElifŞahin</td><td>1</td>' "$D/tek.html" && grep -q '<td>2</td><td>MehmetKaya</td><td>2</td>' "$D/tek.html" \
+grep -qE '<td>5</td><td>ElifŞahin</td><td[^>]*>1</td>' "$D/tek.html" && grep -qE '<td>2</td><td>MehmetKaya</td><td[^>]*>2</td>' "$D/tek.html" \
     && echo "ok   10 derinlik: Elif 1, Mehmet 2" || { echo "FAIL 10 derinlik"; HATA=1; }
 
 # 11) Harcama grafiği

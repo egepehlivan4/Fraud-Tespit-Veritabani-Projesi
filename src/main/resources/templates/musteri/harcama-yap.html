@@ -2,14 +2,18 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Harcama Yap')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/musteri}">&larr; Ana sayfa</a></p>
-<h2>Harcama Yap</h2>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Harcama Yap</h1>
+        <p>Kartınızla yeni bir ödeme yapın. İşlem kaydedilirken risk kurallarından geçer.</p>
+    </div>
+</div>
 
 <div th:replace="~{fragments/layout :: flash}"></div>
 
-<form method="post" th:action="@{/musteri/harcama-yap}">
+<form class="form" method="post" th:action="@{/musteri/harcama-yap}">
     <label>Kart
         <select name="kartId" required>
             <option th:each="k : ${kartlar}" th:value="${k.id()}"
@@ -22,8 +26,10 @@
                     th:text="${y.ad()} + ' — ' + ${y.sehirAdi()}"></option>
         </select>
     </label>
-    <label>Tutar (TL) <input type="number" name="tutar" step="0.01" min="0.01" required></label>
-    <button type="submit">Harcama Yap</button>
+    <label>Tutar (₺)
+        <input type="number" name="tutar" step="0.01" min="0.01" required>
+    </label>
+    <div class="form-alt"><button class="birincil" type="submit">Harcama Yap</button></div>
 </form>
 </main>
 </body>

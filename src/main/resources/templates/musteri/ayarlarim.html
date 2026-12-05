@@ -2,27 +2,33 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Ayarlarım')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/musteri}">&larr; Ana sayfa</a></p>
-<h2>Ayarlarım</h2>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Ayarlarım</h1>
+        <p>Bütçe üst sınırınızın toleransı ve bildirim tercihleri.</p>
+    </div>
+</div>
 
 <div th:replace="~{fragments/layout :: flash}"></div>
 
-<form method="post" th:action="@{/musteri/ayarlarim}">
-    <label>Tolerans Yüzdesi (%5 - %200)
+<form class="form" method="post" th:action="@{/musteri/ayarlarim}">
+    <label>Tolerans yüzdesi
         <input type="number" name="toleransYuzde" step="0.01" min="5" max="200"
                th:value="${ayar.toleransYuzde()}" required>
+        <span class="ipucu">%5 ile %200 arası. Üst sınır = beklenen harcama × (1 + tolerans).</span>
     </label>
-    <label>
+    <label class="secim">
         <input type="checkbox" name="otomatikTolerans" value="true" th:checked="${ayar.otomatikTolerans()}">
-        Otomatik tolerans (ortalama + 2 standart sapma) — işaretlenirse yukarıdaki yüzde kullanılmaz
+        <span>Otomatik tolerans (ortalama + 2 standart sapma)
+            <span class="ipucu">İşaretlenirse yukarıdaki yüzde kullanılmaz.</span></span>
     </label>
-    <label>
+    <label class="secim">
         <input type="checkbox" name="bildirimAktif" value="true" th:checked="${ayar.bildirimAktif()}">
-        Bütçe bildirimlerini (limit aşımı / tempo) al
+        <span>Bütçe bildirimlerini (limit aşımı / tempo) al</span>
     </label>
-    <button type="submit">Kaydet</button>
+    <div class="form-alt"><button class="birincil" type="submit">Kaydet</button></div>
 </form>
 </main>
 </body>

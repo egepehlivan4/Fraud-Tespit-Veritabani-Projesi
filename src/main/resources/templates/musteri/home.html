@@ -2,20 +2,23 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Müşteri Paneli')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<div class="karsilama">
-    <h2>Hoşgeldin, <span th:text="${adSoyad}"></span></h2>
-    <p class="rol">Rolün: MUSTERI</p>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Ana sayfa</h1>
+        <p>Hoşgeldin, <span th:text="${adSoyad}"></span>.</p>
+    </div>
+    <div class="aksiyon"><a class="dugme birincil" th:href="@{/musteri/harcama-yap}"><svg th:replace="~{fragments/layout :: ikon('shopping-bag')}"></svg>Harcama yap</a></div>
 </div>
-<div class="kutular">
-    <a class="kutu" th:href="@{/musteri/kartlarim}"><strong>Kartlarım</strong><span>Hesap bakiyesi ve kart durumları</span></a>
-    <a class="kutu" th:href="@{/musteri/harcama-yap}"><strong>Harcama Yap</strong><span>Kartınızla yeni bir ödeme</span></a>
-    <a class="kutu" th:href="@{/musteri/islemlerim}"><strong>İşlem Geçmişim</strong><span>Tarih ve karta göre filtreleyin</span></a>
-    <a class="kutu" th:href="@{/musteri/harcama-profilim}"><strong>Harcama Profilim</strong><span>Aylık harcama ve kişisel sınırınız</span></a>
-    <a class="kutu" th:href="@{/musteri/bekleyen-onay}"><strong>Bekleyen Onay</strong><span>"Bu işlemi siz mi yaptınız?"</span></a>
-    <a class="kutu" th:href="@{/musteri/bildirimlerim}"><strong>Bildirimlerim<span class="badge" th:if="${okunmamisSayisi > 0}" th:text="${okunmamisSayisi}"></span></strong><span>Güvenlik ve bütçe uyarıları</span></a>
-    <a class="kutu" th:href="@{/musteri/ayarlarim}"><strong>Ayarlarım</strong><span>Tolerans ve bildirim tercihleri</span></a>
+
+<div class="liste">
+    <a th:href="@{/musteri/kartlarim}"><svg th:replace="~{fragments/layout :: ikon('credit-card')}"></svg><strong>Kartlarım</strong><span class="soluk">Hesap bakiyesi ve kart durumları</span></a>
+    <a th:href="@{/musteri/islemlerim}"><svg th:replace="~{fragments/layout :: ikon('receipt-text')}"></svg><strong>İşlem Geçmişim</strong><span class="soluk">Tarih ve karta göre filtreleyin</span></a>
+    <a th:href="@{/musteri/harcama-profilim}"><svg th:replace="~{fragments/layout :: ikon('chart-line')}"></svg><strong>Harcama Profilim</strong><span class="soluk">Aylık harcama ve kişisel sınırınız</span></a>
+    <a th:href="@{/musteri/bekleyen-onay}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg><strong>Bekleyen Onay</strong><span class="soluk">"Bu işlemi siz mi yaptınız?"</span></a>
+    <a th:href="@{/musteri/bildirimlerim}"><svg th:replace="~{fragments/layout :: ikon('bell')}"></svg><strong>Bildirimlerim<span class="badge" th:if="${okunmamisSayisi > 0}" th:text="${okunmamisSayisi}"></span></strong><span class="soluk">Güvenlik ve bütçe uyarıları</span></a>
+    <a th:href="@{/musteri/ayarlarim}"><svg th:replace="~{fragments/layout :: ikon('settings')}"></svg><strong>Ayarlarım</strong><span class="soluk">Tolerans ve bildirim tercihleri</span></a>
 </div>
 </main>
 </body>

@@ -2,14 +2,17 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Denetim Log')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/admin}">&larr; Admin ana sayfa</a></p>
-<h2>Denetim Log</h2>
-<p>kart, kural ve kullanici tablolarındaki her INSERT/UPDATE/DELETE burada izleniyor.</p>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Denetim Log</h1>
+        <p>kart, kural ve kullanici tablolarındaki her INSERT/UPDATE/DELETE burada izleniyor.</p>
+    </div>
+</div>
 
 <form class="filtre" method="get" th:action="@{/admin/denetim-log}">
-    <label>Tablo:
+    <label>Tablo
         <select name="tablo">
             <option value="" th:selected="${secilenTablo == null}">Hepsi</option>
             <option value="kart" th:selected="${secilenTablo == 'kart'}">kart</option>
@@ -28,16 +31,17 @@
         <td th:text="${s.kayitId()}"></td>
         <td th:text="${s.islemTipi()}"></td>
         <td th:text="${s.kullaniciAdi() != null ? s.kullaniciAdi() : '—'}"></td>
-        <td th:text="${#temporals.format(s.zaman(), 'dd.MM.yyyy HH:mm:ss')}"></td>
+        <td class="soluk tarih" th:text="${#temporals.format(s.zaman(), 'dd MMM yyyy, HH:mm:ss')}"></td>
         <td class="json" th:text="${s.eskiJson() != null ? s.eskiJson() : '—'}"></td>
         <td class="json" th:text="${s.yeniJson() != null ? s.yeniJson() : '—'}"></td>
     </tr>
+    <tr th:if="${satirlar.isEmpty()}"><td colspan="8" class="bos">Kayıt yok.</td></tr>
 </table>
 
 <div class="sayfalama">
-    <a th:if="${sayfa > 1}" th:href="@{/admin/denetim-log(tablo=${secilenTablo}, sayfa=${sayfa - 1})}">&laquo; Önceki</a>
     <span th:text="'Sayfa ' + ${sayfa} + ' / ' + ${toplamSayfa}"></span>
-    <a th:if="${sayfa < toplamSayfa}" th:href="@{/admin/denetim-log(tablo=${secilenTablo}, sayfa=${sayfa + 1})}">Sonraki &raquo;</a>
+    <a class="dugme" th:if="${sayfa > 1}" th:href="@{/admin/denetim-log(tablo=${secilenTablo}, sayfa=${sayfa - 1})}">Önceki</a>
+    <a class="dugme" th:if="${sayfa < toplamSayfa}" th:href="@{/admin/denetim-log(tablo=${secilenTablo}, sayfa=${sayfa + 1})}">Sonraki</a>
 </div>
 </main>
 </body>
