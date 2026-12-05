@@ -22,6 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * kesin cikan degerleri dogrular (puanlar, mesajlar, durumlar).
  *
  * @Transactional: her test bitince tum degisiklikler ROLLBACK edilir.
+ * ONEMLI: testler temiz demo veri bekler — once scripts/demo-reset.sh calistirin.
  * Seed kimlikleri: kart 1 = Ayse (hesap 1, kullanici 3), kart 2 = Mehmet,
  * kart 3 = Zeynep (hesap 3, kullanici 5), kullanici 1 = admin, 2 = analist.
  */

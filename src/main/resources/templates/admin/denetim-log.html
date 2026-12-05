@@ -1,20 +1,10 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Denetim Log</title>
-    <style>
-        body { font-family: sans-serif; max-width: 1000px; margin: 40px auto; }
-        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-        th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; vertical-align: top; }
-        .filtre { margin-top: 12px; }
-        .json { font-family: monospace; font-size: 0.82em; max-width: 260px; word-break: break-all; }
-        .sayfalama { margin-top: 16px; }
-        .sayfalama a { margin-right: 8px; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Denetim Log')}"></head>
 <body>
-<p><a th:href="@{/admin}">&larr; Admin ana sayfa</a></p>
+<header th:replace="~{fragments/layout :: menu}"></header>
+<main class="sayfa">
+<p class="geri"><a th:href="@{/admin}">&larr; Admin ana sayfa</a></p>
 <h2>Denetim Log</h2>
 <p>kart, kural ve kullanici tablolarındaki her INSERT/UPDATE/DELETE burada izleniyor.</p>
 
@@ -49,5 +39,6 @@
     <span th:text="'Sayfa ' + ${sayfa} + ' / ' + ${toplamSayfa}"></span>
     <a th:if="${sayfa < toplamSayfa}" th:href="@{/admin/denetim-log(tablo=${secilenTablo}, sayfa=${sayfa + 1})}">Sonraki &raquo;</a>
 </div>
+</main>
 </body>
 </html>

@@ -1,28 +1,15 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>İşlem Simülatörü</title>
-    <style>
-        body { font-family: sans-serif; max-width: 700px; margin: 40px auto; }
-        label { display: block; margin-top: 12px; }
-        input, select { width: 100%; padding: 6px; box-sizing: border-box; }
-        button { margin-top: 16px; padding: 8px 16px; }
-        .bilgi { color: #2e7d32; }
-        .hata { color: #b00020; }
-        .senaryolar { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
-        .senaryo-kutu { border: 1px solid #ccc; padding: 12px; width: 200px; }
-        .serbest { border: 1px solid #ccc; padding: 16px; margin-top: 24px; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('İşlem Simülatörü')}"></head>
 <body>
-<p><a th:href="@{/admin}">&larr; Admin ana sayfa</a></p>
+<header th:replace="~{fragments/layout :: menu}"></header>
+<main class="sayfa">
+<p class="geri"><a th:href="@{/admin}">&larr; Admin ana sayfa</a></p>
 <h2>İşlem Simülatörü</h2>
 <p><em>Analist bu ekranı göremez; işlem oluşturma yalnızca admin ve müşterinin
 kendi "Harcama Yap" ekranında mümkündür.</em></p>
 
-<p th:if="${bilgi}" class="bilgi" th:text="${bilgi}"></p>
-<p th:if="${hata}" class="hata" th:text="${hata}"></p>
+<div th:replace="~{fragments/layout :: flash}"></div>
 
 <h3>Hızlı Senaryolar</h3>
 <p>Bir kart seçip butona basın — işyeri/tutar/tarih senaryoya göre otomatik ayarlanır.</p>
@@ -102,5 +89,6 @@ kendi "Harcama Yap" ekranında mümkündür.</em></p>
         <button type="submit">İşlemi Ekle</button>
     </form>
 </div>
+</main>
 </body>
 </html>
