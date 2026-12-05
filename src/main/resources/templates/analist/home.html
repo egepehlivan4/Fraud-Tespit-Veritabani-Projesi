@@ -2,16 +2,20 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Analist Paneli')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<div class="karsilama">
-    <h2>Hoşgeldin, <span th:text="${adSoyad}"></span></h2>
-    <p class="rol">Rolün: ANALIST</p>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Ana sayfa</h1>
+        <p>Hoşgeldin, <span th:text="${adSoyad}"></span>.</p>
+    </div>
+    <div class="aksiyon"><a class="dugme birincil" th:href="@{/analist/alarmlar(durum='BEKLIYOR')}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg>Bekleyen alarmlar</a></div>
 </div>
-<div class="kutular">
-    <a class="kutu" th:href="@{/analist/alarmlar}"><strong>Alarmlar</strong><span>Bekleyen alarmları inceleyin, karar verin</span></a>
-    <a class="kutu" th:href="@{/analist/raporlar}"><strong>Raporlar</strong><span>Şehir / kategoriye göre alarm oranları</span></a>
-    <a class="kutu" th:href="@{/analist/raporlar/fraud-halkasi}"><strong>Fraud Halkası</strong><span>Cihaz paylaşan hesap zincirleri</span></a>
+
+<div class="liste">
+    <a th:href="@{/analist/alarmlar}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg><strong>Alarmlar</strong><span class="soluk">Bekleyen alarmları inceleyin, karar verin</span></a>
+    <a th:href="@{/analist/raporlar}"><svg th:replace="~{fragments/layout :: ikon('chart-column')}"></svg><strong>Raporlar</strong><span class="soluk">Şehir / kategoriye göre alarm oranları</span></a>
+    <a th:href="@{/analist/raporlar/fraud-halkasi}"><svg th:replace="~{fragments/layout :: ikon('network')}"></svg><strong>Fraud Halkası</strong><span class="soluk">Cihaz paylaşan hesap zincirleri</span></a>
 </div>
 </main>
 </body>

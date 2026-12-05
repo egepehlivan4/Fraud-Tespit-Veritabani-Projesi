@@ -2,15 +2,19 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Alarmlar')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/analist}">&larr; Analist ana sayfa</a></p>
-<h2>Alarmlar</h2>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Alarmlar</h1>
+        <p>Toplam risk puanı alarm eşiğine ulaşan işlemler.</p>
+    </div>
+</div>
 
 <div th:replace="~{fragments/layout :: flash}"></div>
 
 <form class="filtre" method="get" th:action="@{/analist/alarmlar}">
-    <label>Durum:
+    <label>Durum
         <select name="durum">
             <option value="" th:selected="${secilenDurum == null}">Hepsi</option>
             <option value="BEKLIYOR" th:selected="${secilenDurum == 'BEKLIYOR'}">BEKLIYOR</option>
@@ -22,17 +26,18 @@
 </form>
 
 <table>
-    <tr><th>Id</th><th>Tarih</th><th>Müşteri</th><th>İşyeri</th><th>Tutar</th><th>Puan</th><th>Durum</th><th>Müşteri Teyidi</th></tr>
+    <tr><th>Id</th><th>Tarih</th><th>Müşteri</th><th>İşyeri</th><th class="sayi">Tutar</th><th class="sayi">Puan</th><th>Durum</th><th>Müşteri teyidi</th></tr>
     <tr th:each="a : ${alarmlar}">
-        <td><a th:href="@{/analist/alarmlar/{id}(id=${a.id()})}" th:text="${a.id()}"></a></td>
-        <td th:text="${#temporals.format(a.tarih(), 'dd.MM.yyyy HH:mm')}"></td>
+        <td><a th:href="@{/analist/alarmlar/{id}(id=${a.id()})}" th:text="${'#' + a.id()}"></a></td>
+        <td th:text="${#temporals.format(a.tarih(), 'dd MMM yyyy, HH:mm')}"></td>
         <td th:text="${a.sahip()}"></td>
         <td th:text="${a.isyeriAdi()}"></td>
-        <td th:text="${a.tutar()} + ' TL'"></td>
-        <td th:text="${a.toplamPuan()}"></td>
+        <td class="sayi" th:text="|${#numbers.formatDecimal(a.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
+        <td class="sayi" th:text="${a.toplamPuan()}"></td>
         <td><span class="rozet" th:classappend="${'rozet-' + a.durum()}" th:text="${a.durum()}"></span></td>
         <td th:text="${a.musteriTeyit() == null ? 'Cevap yok' : (a.musteriTeyit() ? 'Onayladı' : 'Reddetti')}"></td>
     </tr>
+    <tr th:if="${alarmlar.isEmpty()}"><td colspan="8" class="bos">Bu filtreye uyan alarm yok.</td></tr>
 </table>
 </main>
 </body>

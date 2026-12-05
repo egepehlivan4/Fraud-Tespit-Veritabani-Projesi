@@ -2,44 +2,50 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('İşlem Geçmişim')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/musteri}">&larr; Ana sayfa</a></p>
-<h2>İşlem Geçmişim</h2>
+<div class="sayfa-baslik">
+    <div>
+        <h1>İşlem Geçmişim</h1>
+        <p>Tüm kart işlemleriniz. Karta ve tarihe göre filtreleyebilirsiniz.</p>
+    </div>
+    <div class="aksiyon"><a class="dugme birincil" th:href="@{/musteri/harcama-yap}"><svg th:replace="~{fragments/layout :: ikon('plus')}"></svg>Harcama yap</a></div>
+</div>
 
 <form class="filtre" method="get" th:action="@{/musteri/islemlerim}">
-    <label>Kart:
+    <label>Kart
         <select name="kartId">
             <option value="">Hepsi</option>
             <option th:each="k : ${kartlar}" th:value="${k.id()}" th:text="'•••• ' + ${k.son4()}"
                     th:selected="${secilenKart != null && secilenKart == k.id()}"></option>
         </select>
     </label>
-    <label>Başlangıç: <input type="date" name="bas" th:value="${bas}"></label>
-    <label>Bitiş: <input type="date" name="bit" th:value="${bit}"></label>
+    <label>Başlangıç <input type="date" name="bas" th:value="${bas}"></label>
+    <label>Bitiş <input type="date" name="bit" th:value="${bit}"></label>
     <button type="submit">Filtrele</button>
 </form>
 
 <table>
-    <tr><th>Tarih</th><th>İşyeri</th><th>Kart</th><th>Tutar</th><th>Durum</th></tr>
+    <tr><th>Tarih</th><th>İşyeri</th><th>Kart</th><th class="sayi">Tutar</th><th>Durum</th></tr>
     <tr th:each="i : ${islemler}">
-        <td th:text="${#temporals.format(i.tarih(), 'dd.MM.yyyy HH:mm')}"></td>
+        <td th:text="${#temporals.format(i.tarih(), 'dd MMM yyyy, HH:mm')}"></td>
         <td th:text="${i.isyeriAdi()}"></td>
-        <td th:text="'•••• ' + ${i.kartSon4()}"></td>
-        <td th:text="${i.tutar()} + ' TL'"></td>
+        <td class="mono" th:text="'•••• ' + ${i.kartSon4()}"></td>
+        <td class="sayi" th:text="|${#numbers.formatDecimal(i.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
         <td>
             <span th:if="${i.durum() == 'REDDEDILDI'}" class="rozet rozet-REDDEDILDI">İade edildi</span>
-            <span th:unless="${i.durum() == 'REDDEDILDI'}" class="rozet rozet-ONAYLANDI">Onaylandı</span>
+            <span th:unless="${i.durum() == 'REDDEDILDI'}" class="soluk">Onaylandı</span>
         </td>
     </tr>
+    <tr th:if="${islemler.isEmpty()}"><td colspan="5" class="bos">Bu filtreye uyan işlem yok.</td></tr>
 </table>
 
 <div class="sayfalama">
-    <a th:if="${sayfa > 1}"
-       th:href="@{/musteri/islemlerim(kartId=${secilenKart}, bas=${bas}, bit=${bit}, sayfa=${sayfa - 1})}">&laquo; Önceki</a>
     <span th:text="'Sayfa ' + ${sayfa} + ' / ' + ${toplamSayfa}"></span>
-    <a th:if="${sayfa < toplamSayfa}"
-       th:href="@{/musteri/islemlerim(kartId=${secilenKart}, bas=${bas}, bit=${bit}, sayfa=${sayfa + 1})}">Sonraki &raquo;</a>
+    <a class="dugme" th:if="${sayfa > 1}"
+       th:href="@{/musteri/islemlerim(kartId=${secilenKart}, bas=${bas}, bit=${bit}, sayfa=${sayfa - 1})}">Önceki</a>
+    <a class="dugme" th:if="${sayfa < toplamSayfa}"
+       th:href="@{/musteri/islemlerim(kartId=${secilenKart}, bas=${bas}, bit=${bit}, sayfa=${sayfa + 1})}">Sonraki</a>
 </div>
 </main>
 </body>

@@ -2,12 +2,16 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('İşyeri Düzenle')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/admin/isyeriler}">&larr; İşyeri listesi</a></p>
-<h2>İşyeri Düzenle</h2>
+<nav class="yol"><a th:href="@{/admin/isyeriler}">İşyerleri</a><span>/</span><span>Düzenle</span></nav>
+<div class="sayfa-baslik">
+    <div>
+        <h1>İşyeri Düzenle</h1>
+    </div>
+</div>
 
-<form method="post" th:action="@{/admin/isyeriler/{id}(id=${isyeri.id()})}">
+<form class="form" method="post" th:action="@{/admin/isyeriler/{id}(id=${isyeri.id()})}">
     <label>Ad <input type="text" name="ad" th:value="${isyeri.ad()}" required></label>
     <label>Kategori
         <select name="kategoriId" required>
@@ -21,7 +25,7 @@
                     th:selected="${s.id() == isyeri.sehirId()}"></option>
         </select>
     </label>
-    <button type="submit">Kaydet</button>
+    <div class="form-alt"><button class="birincil" type="submit">Kaydet</button></div>
 </form>
 </main>
 </body>

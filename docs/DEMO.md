@@ -30,7 +30,7 @@ yapabilirsiniz. Tüm şifreler **1234**.
 ## 2) Admin — İmkânsız Seyahat simülasyonu (Ayşe'nin kartına)
 
 - Giriş: **admin@demo.com**
-- **İşlem Simülatörü** → "İmkânsız Seyahat" kutusunda kart olarak **Ayşe Yılmaz •••• 1111**'i seç → "İmkânsız Seyahat"
+- **İşlem Simülatörü** → "İmkânsız seyahat" satırında kart olarak **Ayşe Yılmaz •••• 1111**'i seç → "İmkânsız Seyahat"
 - Beklenen: *"İşlem eklendi (id=…). Risk puanı: 105. Tetiklenen kurallar: İmkânsız seyahat (+60), Kısa sürede çok işlem (+30), İlk kez kullanılan işyeri (+15). Alarm açıldı."*
 - Neden bu kurallar? Simülatör Ayşe'nin kartına iki işlem yazar: Ankara'da (Kızılay Market) **10 dakika önce** 80 TL ve
   İzmir'de (Alsancak Elektronik) **şimdi** 90 TL. İzmir işlemi için:
@@ -61,7 +61,7 @@ yapabilirsiniz. Tüm şifreler **1234**.
 
 ## 5) Admin — ikinci bir alarm (Can'ın kartına)
 
-- Admin sekmesinde **İşlem Simülatörü** → "İmkânsız Seyahat" kutusunda kart olarak **Can Öztürk •••• 4444**'ü seç → "İmkânsız Seyahat"
+- Admin sekmesinde **İşlem Simülatörü** → "İmkânsız seyahat" satırında kart olarak **Can Öztürk •••• 4444**'ü seç → "İmkânsız Seyahat"
 - Beklenen: *"İşlem eklendi (id=…). Risk puanı: 75. Tetiklenen kurallar: İmkânsız seyahat (+60), İlk kez kullanılan işyeri (+15). Alarm açıldı."*
   (Can'ın kartında son 10 dakikada yalnızca simülatörün 2 işlemi var; HIZ tetiklenmez.)
 
@@ -75,7 +75,7 @@ yapabilirsiniz. Tüm şifreler **1234**.
 
 ## 7) Admin — kural eşiğini değiştirir
 
-- Admin sekmesinde **Kural Yönetimi** → YUKSEK_TUTAR satırında "Düzenle"
+- Admin sekmesinde **Kurallar** (Kural Yönetimi) → YUKSEK_TUTAR satırında "Düzenle"
 - Eşiği (örn. 5 → 6) değiştir, Kaydet
 - Beklenen: *"Kural güncellendi."*
 
@@ -99,7 +99,7 @@ yapabilirsiniz. Tüm şifreler **1234**.
 
 - Ayşe sekmesine dön → **Harcama Profilim**
 - Beklenen: 3 çizgili grafik (gerçek/beklenen/üst sınır); içinde bulunulan ay kesikli çizgi ve
-  "(devam ediyor)" etiketiyle ayrı gösteriliyor. Altındaki kutuda EWMA formülünün sade açıklaması.
+  "(devam ediyor)" etiketiyle ayrı gösteriliyor. Altındaki "Bu grafik nasıl çalışır?" bölümünde EWMA formülünün sade açıklaması.
 
 ---
 

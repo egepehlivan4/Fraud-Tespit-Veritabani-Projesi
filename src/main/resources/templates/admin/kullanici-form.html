@@ -2,12 +2,16 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Yeni Kullanıcı')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: menu}"></header>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
-<p class="geri"><a th:href="@{/admin/kullanicilar}">&larr; Kullanıcı listesi</a></p>
-<h2>Yeni Kullanıcı Ekle</h2>
+<nav class="yol"><a th:href="@{/admin/kullanicilar}">Kullanıcılar</a><span>/</span><span>Yeni</span></nav>
+<div class="sayfa-baslik">
+    <div>
+        <h1>Yeni Kullanıcı Ekle</h1>
+    </div>
+</div>
 
-<form method="post" th:action="@{/admin/kullanicilar}">
+<form class="form" method="post" th:action="@{/admin/kullanicilar}">
     <label>Ad Soyad <input type="text" name="adSoyad" required></label>
     <label>Email <input type="email" name="email" required></label>
     <label>Şifre <input type="password" name="sifre" required></label>
@@ -15,9 +19,9 @@
         <select name="rolId" required>
             <option th:each="r : ${roller}" th:value="${r.id()}" th:text="${r.ad()}"></option>
         </select>
+        <span class="ipucu">MUSTERI rolü seçilirse otomatik olarak bir hesap açılır.</span>
     </label>
-    <p><em>MUSTERI rolü seçilirse otomatik olarak bir hesap açılır.</em></p>
-    <button type="submit">Kaydet</button>
+    <div class="form-alt"><button class="birincil" type="submit">Kaydet</button></div>
 </form>
 </main>
 </body>
