@@ -22,15 +22,18 @@ public class KuralRepository {
         this.aktifKullanici = aktifKullanici;
     }
 
+    /** Tum kurallar; ayni tipteki kademeli kurallar esige gore sirali. */
     public List<Kural> listele() {
         return jdbcTemplate.query("SELECT * FROM kural ORDER BY kod, esik", new KuralRowMapper());
     }
 
+    /** Duzenleme ekrani icin tek kural. */
     public Optional<Kural> bul(int id) {
         return jdbcTemplate.query("SELECT * FROM kural WHERE id = ?", new KuralRowMapper(), id)
                 .stream().findFirst();
     }
 
+    /** Yeni kural ekler; trigger aktif kurallari bir sonraki islemden itibaren kullanir. */
     @Transactional
     public void ekle(String kod, String ad, int puan, BigDecimal esik, int aktifKullaniciId) {
         aktifKullanici.ayarla(aktifKullaniciId);
@@ -55,17 +58,20 @@ public class KuralRepository {
         jdbcTemplate.update("DELETE FROM kural WHERE id = ?", id);
     }
 
+    /** Mantiksal silme: kural kalir ama artik puan vermez. */
     @Transactional
     public void pasifYap(int id, int aktifKullaniciId) {
         aktifKullanici.ayarla(aktifKullaniciId);
         jdbcTemplate.update("UPDATE kural SET aktif = false WHERE id = ?", id);
     }
 
+    /** Alarm acilmasi icin gereken toplam puan esigi. */
     public BigDecimal alarmEsikGetir() {
         return jdbcTemplate.queryForObject(
                 "SELECT deger FROM ayar WHERE anahtar = 'ALARM_ESIK'", BigDecimal.class);
     }
 
+    /** Alarm esigini gunceller. */
     @Transactional
     public void alarmEsikGuncelle(BigDecimal deger, int aktifKullaniciId) {
         aktifKullanici.ayarla(aktifKullaniciId);

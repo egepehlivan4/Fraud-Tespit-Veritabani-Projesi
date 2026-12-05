@@ -14,6 +14,7 @@ import java.util.Optional;
 @Repository
 public class KartRepository {
 
+    /** Kart + hesap IBAN'i + sahibi; kart listelerinin ortak basi. */
     private static final String TEMEL_SORGU = """
             SELECT k.id, k.hesap_id, h.iban, u.ad_soyad AS sahip, k.son4, k.durum, k.olusturma
             FROM kart k JOIN hesap h ON h.id = k.hesap_id JOIN kullanici u ON u.id = h.kullanici_id
@@ -27,6 +28,7 @@ public class KartRepository {
         this.aktifKullanici = aktifKullanici;
     }
 
+    /** Yeni kart formundaki hesap dropdown'u. */
     public List<HesapSecenek> hesapSecenekleri() {
         return jdbcTemplate.query("""
                 SELECT h.id, h.iban, u.ad_soyad AS sahip
@@ -48,12 +50,14 @@ public class KartRepository {
         return jdbcTemplate.query(sql, new KartRowMapper(), durumFiltre, durumFiltre);
     }
 
+    /** Kartin guncel durumu (AKTIF/BLOKE/IPTAL). */
     public Optional<String> durumBul(int kartId) {
         return jdbcTemplate.query("SELECT durum FROM kart WHERE id = ?",
                         (rs, n) -> rs.getString("durum"), kartId)
                 .stream().findFirst();
     }
 
+    /** Hesaba yeni kart ekler (trg_denetim_kart log'a yazar). */
     @Transactional
     public void ekle(int hesapId, String son4, int aktifKullaniciId) {
         aktifKullanici.ayarla(aktifKullaniciId);

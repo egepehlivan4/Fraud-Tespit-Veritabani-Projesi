@@ -5,15 +5,11 @@ import com.fraud.detector.model.AlarmAciklama;
 import com.fraud.detector.model.CihazSecenek;
 import com.fraud.detector.model.IslemOzet;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.support.GeneratedKeyHolder;
-import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.sql.PreparedStatement;
 import java.sql.Timestamp;
-import java.sql.Types;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -22,6 +18,7 @@ import java.util.Optional;
 @Repository
 public class IslemRepository {
 
+    /** Musterinin islem gecmisi: kart ve tarih filtreleri bos (null) ise o kosula bakilmaz. */
     private static final String GECMIS_WHERE = """
             FROM islem i
             JOIN kart k ON k.id = i.kart_id
@@ -60,27 +57,29 @@ public class IslemRepository {
                 """, (rs, n) -> rs.getInt("cihaz_id"), kartId).stream().findFirst();
     }
 
+    /** Musterinin "Harcama Yap" ekrani: islem simdiki zamanla eklenir. */
     @Transactional
     public long ekle(int kartId, int isyeriId, Integer cihazId, BigDecimal tutar, int aktifKullaniciId) {
-        aktifKullanici.ayarla(aktifKullaniciId);
-        KeyHolder anahtar = new GeneratedKeyHolder();
-        jdbcTemplate.update(con -> {
-            PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO islem(kart_id, isyeri_id, cihaz_id, tutar) VALUES (?, ?, ?, ?)",
-                    new String[]{"id"});
-            ps.setInt(1, kartId);
-            ps.setInt(2, isyeriId);
-            if (cihazId == null) {
-                ps.setNull(3, Types.INTEGER);
-            } else {
-                ps.setInt(3, cihazId);
-            }
-            ps.setBigDecimal(4, tutar);
-            return ps;
-        }, anahtar);
-        return anahtar.getKey().longValue();
+        return islemEkle(kartId, isyeriId, cihazId, tutar, null, aktifKullaniciId);
     }
 
+    /**
+     * Islemi ekler ve yeni id'yi doner. Kontrol (bloke kart, bakiye) ve risk
+     * puanlama veritabanindaki trigger'larda yapilir; burada yalnizca INSERT var.
+     * tarih null ise simdiki zaman (LOCALTIMESTAMP) kullanilir.
+     */
+    private long islemEkle(int kartId, int isyeriId, Integer cihazId, BigDecimal tutar,
+                           LocalDateTime tarih, int aktifKullaniciId) {
+        aktifKullanici.ayarla(aktifKullaniciId);
+        return jdbcTemplate.queryForObject("""
+                INSERT INTO islem(kart_id, isyeri_id, cihaz_id, tutar, tarih)
+                VALUES (?, ?, ?::int, ?, COALESCE(?::timestamp, LOCALTIMESTAMP))
+                RETURNING id
+                """, Long.class,
+                kartId, isyeriId, cihazId, tutar, tarih == null ? null : Timestamp.valueOf(tarih));
+    }
+
+    /** Islem alarm esigini gecip alarm actirdi mi? */
     public boolean alarmVarMi(long islemId) {
         Boolean sonuc = jdbcTemplate.queryForObject(
                 "SELECT EXISTS(SELECT 1 FROM alarm WHERE islem_id = ?)", Boolean.class, islemId);
@@ -98,6 +97,7 @@ public class IslemRepository {
                 islemId);
     }
 
+    /** Trigger'in isleme yazdigi toplam risk puani. */
     public int riskPuani(long islemId) {
         Integer sonuc = jdbcTemplate.queryForObject(
                 "SELECT risk_puani FROM islem WHERE id = ?", Integer.class, islemId);
@@ -111,6 +111,7 @@ public class IslemRepository {
                 (rs, n) -> rs.getInt("isyeri_id"), kartId).stream().findFirst();
     }
 
+    /** Simulator ekranindaki cihaz listesi. */
     public List<CihazSecenek> cihazSecenekleri() {
         return jdbcTemplate.query("SELECT id, tanim FROM cihaz ORDER BY tanim",
                 (rs, n) -> new CihazSecenek(rs.getInt("id"), rs.getString("tanim")));
@@ -124,26 +125,10 @@ public class IslemRepository {
     @Transactional
     public long ekleSimulasyon(int kartId, int isyeriId, Integer cihazId, BigDecimal tutar,
                                 LocalDateTime tarih, int aktifKullaniciId) {
-        aktifKullanici.ayarla(aktifKullaniciId);
-        KeyHolder anahtar = new GeneratedKeyHolder();
-        jdbcTemplate.update(con -> {
-            PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO islem(kart_id, isyeri_id, cihaz_id, tutar, tarih) VALUES (?, ?, ?, ?, ?)",
-                    new String[]{"id"});
-            ps.setInt(1, kartId);
-            ps.setInt(2, isyeriId);
-            if (cihazId == null) {
-                ps.setNull(3, Types.INTEGER);
-            } else {
-                ps.setInt(3, cihazId);
-            }
-            ps.setBigDecimal(4, tutar);
-            ps.setTimestamp(5, Timestamp.valueOf(tarih));
-            return ps;
-        }, anahtar);
-        return anahtar.getKey().longValue();
+        return islemEkle(kartId, isyeriId, cihazId, tutar, tarih, aktifKullaniciId);
     }
 
+    /** Islemlerim ekrani: filtrelenmis gecmisin bir sayfasi (en yeni ustte). */
     public List<IslemOzet> gecmis(int kullaniciId, Integer kartId, LocalDate bas, LocalDate bit,
                                    int limit, int offset) {
         String sql = "SELECT i.id, i.tarih, y.ad AS isyeri_adi, i.tutar, i.durum, k.son4 "
@@ -159,6 +144,7 @@ public class IslemRepository {
                 kullaniciId, kartId, kartId, bas, bas, bit, bit, limit, offset);
     }
 
+    /** Sayfalama icin filtreye uyan toplam islem sayisi. */
     public int gecmisSayisi(int kullaniciId, Integer kartId, LocalDate bas, LocalDate bit) {
         String sql = "SELECT count(*) " + GECMIS_WHERE;
         Integer sonuc = jdbcTemplate.queryForObject(sql, Integer.class,
