@@ -20,6 +20,7 @@ public class MusteriAyarRepository {
         this.aktifKullanici = aktifKullanici;
     }
 
+    /** Musterinin tolerans ve bildirim tercihleri. */
     public Optional<MusteriAyar> bul(int kullaniciId) {
         return jdbcTemplate.query(
                 "SELECT tolerans_yuzde, otomatik_tolerans, bildirim_aktif FROM musteri_ayar WHERE kullanici_id = ?",

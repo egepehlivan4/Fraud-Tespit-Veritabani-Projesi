@@ -15,6 +15,7 @@ public class HesapRepository {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    /** Musterinin hesaplari ve bakiyeleri. */
     public List<HesapOzet> listeleKullanici(int kullaniciId) {
         return jdbcTemplate.query(
                 "SELECT id, iban, bakiye FROM hesap WHERE kullanici_id = ? ORDER BY id",

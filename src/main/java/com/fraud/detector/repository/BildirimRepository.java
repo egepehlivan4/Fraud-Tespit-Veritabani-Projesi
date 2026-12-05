@@ -19,6 +19,7 @@ public class BildirimRepository {
         this.aktifKullanici = aktifKullanici;
     }
 
+    /** Musterinin bildirimleri, en yeni ustte. */
     public List<Bildirim> listele(int kullaniciId) {
         return jdbcTemplate.query("""
                 SELECT id, tip, mesaj, okundu, olusturma FROM bildirim
@@ -33,6 +34,7 @@ public class BildirimRepository {
                 kullaniciId);
     }
 
+    /** Ana sayfadaki rozet icin okunmamis bildirim sayisi. */
     public int okunmamisSayisi(int kullaniciId) {
         Integer sonuc = jdbcTemplate.queryForObject(
                 "SELECT count(*) FROM bildirim WHERE kullanici_id = ? AND NOT okundu",

@@ -14,6 +14,7 @@ import java.util.Optional;
 @Repository
 public class AlarmRepository {
 
+    /** Alarm + islem, kart, sahip ve isyeri bilgisi; analist liste ve detayinin ortak basi. */
     private static final String ANALIST_TEMEL_SORGU = """
             SELECT a.id, i.tarih, y.ad AS isyeri_adi, k.son4 AS kart_son4, u.ad_soyad AS sahip,
                    i.tutar, a.toplam_puan, a.durum, a.musteri_teyit, h.id AS hesap_id, u.id AS kullanici_id
@@ -48,6 +49,7 @@ public class AlarmRepository {
                 durumFiltre, durumFiltre);
     }
 
+    /** Alarm detay ekrani icin tek alarm. */
     public Optional<AlarmDetay> bul(int alarmId) {
         return jdbcTemplate.query(ANALIST_TEMEL_SORGU + " WHERE a.id = ?",
                 (rs, n) -> new AlarmDetay(
@@ -65,6 +67,7 @@ public class AlarmRepository {
                 alarmId).stream().findFirst();
     }
 
+    /** Alarmin kural kirilimi (fn_alarm_aciklama). */
     public List<AlarmAciklama> aciklama(int alarmId) {
         return jdbcTemplate.query("SELECT * FROM fn_alarm_aciklama(?)",
                 (rs, n) -> new AlarmAciklama(
