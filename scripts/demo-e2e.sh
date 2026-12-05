@@ -36,8 +36,18 @@ bekle "2 imkânsız seyahat" "Risk puanı: 105. Tetiklenen kurallar: İmkânsız
 
 # 3) Ayşe bildirim + "Ben yapmadım"
 get ayse@demo.com /musteri
-# rozet 1 veya 2 olabilir (DEMO.md 3. adım: TEMPO bildirimi seed'deki rastgele tutarlara bağlı)
-if grep -qE 'class="badge">(1|2)<' "$D/son.html"; then echo "ok   3 bildirim rozeti: $(grep -oE 'class="badge">[0-9]+<' "$D/son.html")"; else echo "FAIL 3 bildirim rozeti yok"; HATA=1; fi
+# Rozet = okunmamış bildirim sayısı. Her zaman 1 FRAUD_TEYIT var; seed tutarları rastgele olduğu için
+# ek bütçe bildirimleri düşebilir: TEMPO (ayın 5'inden itibaren) ve/veya LIMIT_ASIMI → rozet 1, 2 veya 3.
+ROZET=$(grep -oE 'class="badge">[0-9]+<' "$D/son.html" | grep -oE '[0-9]+')
+get ayse@demo.com /musteri/bildirimlerim
+tr -d '\n ' < "$D/son.html" > "$D/tek.html"
+TIPLER=$(perl -pe 's#</tr>#</tr>\n#g' "$D/tek.html" | grep '<trclass="okunmamis">' | grep -oE 'rozet-[A-Z_]+' | sed 's/rozet-//' | sort | paste -sd+ -)
+case "${ROZET:-0}" in
+    1|2|3) if echo "$TIPLER" | grep -q FRAUD_TEYIT; then
+               echo "ok   3 bildirim rozeti: $ROZET (okunmamış: $TIPLER)"
+           else echo "FAIL 3 bildirim rozeti $ROZET ama FRAUD_TEYIT yok (okunmamış: $TIPLER)"; HATA=1; fi ;;
+    *)     echo "FAIL 3 bildirim rozeti: '${ROZET:-yok}' (okunmamış: $TIPLER)"; HATA=1 ;;
+esac
 get ayse@demo.com /musteri/bekleyen-onay
 ALARM=$(grep -o 'bekleyen-onay/[0-9]*/reddet' "$D/son.html" | head -1 | grep -o '[0-9]*')
 post ayse@demo.com /musteri/bekleyen-onay "/musteri/bekleyen-onay/$ALARM/reddet" "x=1"
@@ -72,7 +82,12 @@ bekle "7 kural güncellendi" "Kural güncellendi."
 
 # 8) Denetim log
 get admin@demo.com "/admin/denetim-log?tablo=kural"
-bekle "8 log kullanıcı" "Sistem Yöneticisi"
+# Menüde de admin adı yazdığı için sayfada değil, tablonun İLK veri satırında aranır (ORDER BY id DESC):
+# kural 2'nin UPDATE kaydı, Kullanıcı hücresi = Sistem Yöneticisi (app.kullanici_id boşsa hücre "—" olur).
+tr -d '\n ' < "$D/son.html" > "$D/tek.html"
+grep -qE "<th>Yeni</th></tr><tr><td>[0-9]+</td><td>kural</td><td>2</td><td>UPDATE</td><td>SistemYöneticisi</td>" "$D/tek.html" \
+    && echo "ok   8 log ilk satır: kural 2 UPDATE, kullanıcı SistemYöneticisi" \
+    || { echo "FAIL 8 log ilk satır: kural 2 UPDATE / SistemYöneticisi bulunamadı"; HATA=1; }
 bekle "8 log yeni eşik" '&quot;esik&quot;: 6'
 
 # 9) Rapor

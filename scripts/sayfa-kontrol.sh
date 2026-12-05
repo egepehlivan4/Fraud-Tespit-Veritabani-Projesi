@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Her rolün her sayfasını açar ve kontrol eder: HTTP 200, hata/giriş sayfasına düşmedi,
 # ortak menü ve app.css var, sayfada dış (http/https) kaynak yok.
-# Kullanım: uygulama çalışırken  scripts/sayfa-kontrol.sh   (ALARM_ID=1 verilirse alarm detayı da açılır)
+# Kullanım: uygulama çalışırken  scripts/sayfa-kontrol.sh  → 34 kontrol (31 sayfa + 3 anonim).
+# ALARM_ID=1 verilirse alarm detayı analist ve admin için de açılır (36 kontrol). Temiz veride alarm
+# YOKTUR (seed trigger kapalı yüklenir): alarm 1, ancak scripts/demo-e2e.sh çalıştıktan sonra vardır.
 set -u
 B=http://localhost:8080
 D=$(mktemp -d)
@@ -39,7 +41,7 @@ for p in /analist /analist/alarmlar /analist/raporlar /analist/raporlar/fraud-ha
 for p in /admin /admin/kullanicilar /admin/kullanicilar/yeni /admin/kullanicilar/1/duzenle \
          /admin/isyeriler /admin/isyeriler/yeni /admin/isyeriler/1/duzenle \
          /admin/kartlar /admin/kartlar/yeni /admin/kurallar /admin/kurallar/yeni /admin/kurallar/1/duzenle \
-         /admin/islem-simulatoru /admin/model /admin/denetim-log /analist/alarmlar /analist/raporlar \
+         /admin/islem-simulatoru /admin/model /admin/denetim-log /analist/alarmlar /analist/raporlar /analist/raporlar/fraud-halkasi \
          ${ALARM_ID:+/analist/alarmlar/$ALARM_ID}; do kontrol admin@demo.com "$p"; done
 
 # statik dosyalar girişsiz erişilebilir olmalı (login sayfası stil alsın)
