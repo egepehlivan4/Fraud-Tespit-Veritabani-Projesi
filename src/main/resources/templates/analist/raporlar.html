@@ -31,6 +31,9 @@
 <script th:src="@{/js/chart.umd.min.js}"></script>
 <script th:inline="javascript">
 /*<![CDATA[*/
+// Renkler ortak CSS'teki değişkenlerden okunur (static/css/app.css :root)
+var css = getComputedStyle(document.documentElement);
+function renk(ad) { return css.getPropertyValue(ad).trim(); }
 var etiketler = /*[[${etiketler}]]*/ [];
 var oranlar = /*[[${oranlar}]]*/ [];
 
@@ -38,7 +41,7 @@ new Chart(document.getElementById('grafik'), {
     type: 'bar',
     data: {
         labels: etiketler,
-        datasets: [{ label: 'Alarm Oranı (%)', data: oranlar, backgroundColor: '#b08d57', borderRadius: 4 }]
+        datasets: [{ label: 'Alarm Oranı (%)', data: oranlar, backgroundColor: renk('--altin'), borderRadius: 4 }]
     },
     options: { scales: { y: { beginAtZero: true } } }
 });

@@ -194,6 +194,18 @@ class RegresyonSenaryoTest {
     }
 
     @Test
+    void musteriTeyidi_nullCevap_benYapmadimGibiIslenir() {
+        // Eski davranis: IF p_onay THEN ... ELSE ... → NULL cevap ELSE (FRAUD) dalina gider.
+        Integer alarm = alarmId(imkansizSeyahatKur());
+
+        jdbc.update("CALL sp_musteri_teyit(?, ?, NULL)", alarm, 3);
+
+        assertThat(kartDurum(1)).isEqualTo("BLOKE");
+        assertThat(jdbc.queryForMap("SELECT durum, musteri_teyit FROM alarm WHERE id = ?", alarm))
+                .containsEntry("durum", "FRAUD").containsEntry("musteri_teyit", false);
+    }
+
+    @Test
     void musteriTeyidi_baskasininAlarmiReddedilir() {
         Integer alarm = alarmId(imkansizSeyahatKur());
         assertThatThrownBy(() -> jdbc.update("CALL sp_musteri_teyit(?, ?, ?)", alarm, 4, false))
@@ -408,7 +420,21 @@ class RegresyonSenaryoTest {
 
     @Test
     void harcamaGrafigi_gecmisAylarArtiBuAy() {
+        // Beklenen satir sayisi takvimden bagimsiz hesaplanir: egitilmis aylar
+        // (profil_gecmisi) + bu ay icin harcama varsa 1 satir. Ayin 1'inde
+        // seed'de bu aya ait islem olmadigi icin "bu ay" satiri olmaz.
+        int gecmisAy = jdbc.queryForObject(
+                "SELECT count(*) FROM profil_gecmisi WHERE hesap_id = 3", Integer.class);
+        int buAy = jdbc.queryForObject(
+                "SELECT count(*) FROM aylik_harcama WHERE hesap_id = 3 AND ay = date_trunc('month', NOW())::date",
+                Integer.class);
+
         List<Map<String, Object>> grafik = jdbc.queryForList("SELECT * FROM fn_harcama_grafik(3)");
-        assertThat(grafik).hasSize(7);   // 6 egitilmis ay + bu ay
+        assertThat(gecmisAy).isPositive();
+        assertThat(grafik).hasSize(gecmisAy + buAy);
+        // aylar eskiden yeniye sirali ve tekrarsiz
+        List<Object> aylar = grafik.stream().map(m -> m.get("ay")).toList();
+        assertThat(aylar).doesNotHaveDuplicates();
+        assertThat(aylar).isSortedAccordingTo((a, b) -> ((java.sql.Date) a).compareTo((java.sql.Date) b));
     }
 }
