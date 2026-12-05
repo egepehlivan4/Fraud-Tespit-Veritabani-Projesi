@@ -40,13 +40,16 @@ yapabilirsiniz. Tüm şifreler **1234**.
     simülatörün 80 TL'si + 90 TL = **3 işlem** ≥ eşik 3. Bu kural **adım sırasına bağlıdır**: 1. adımla 2. adım arasında
     10 dakikadan fazla geçerse yalnızca 2 işlem kalır, HIZ tetiklenmez ve puan **75** olur.
   - Ortalamanın üzerinde tutar tetiklenmez (90 TL, Ayşe'nin ortalamasının 5 katından küçük).
+  - **Saat notu:** Demo 00:00–06:00 arasında yapılırsa GECE kuralı da tetiklenir (*Gece saatinde işlem* +20):
+    bu adımda puan **125**, 5. adımda **95** olur.
 
 ## 3) Müşteri — bildirim + "Ben yapmadım" (Ayşe)
 
 - Ayşe'nin sekmesine dön, sayfayı yenile
 - Ana sayfada **Bildirimlerim** rozetini göster (okunmamış bildirim sayısı; içinde "… işlemi siz mi yaptınız?" teyit bildirimi var).
-  Rozet genelde **1**'dir; seed verideki tutarlar rastgele üretildiği için ayın 5'inden sonra ek bir bütçe (TEMPO)
-  bildirimi düşerse **2** görünebilir.
+  Rozet genelde **1**'dir (yalnızca FRAUD_TEYIT). Seed verideki tutarlar rastgele üretildiği için bütçe
+  bildirimleri de düşebilir: **TEMPO** (ayın 5'inden itibaren, ay sonu tahmini üst sınırı aşarsa) ve/veya
+  **LIMIT_ASIMI** (bu ayki toplam üst sınırı aşarsa). Bu durumda rozet **2** veya **3** görünür.
 - **Bekleyen Onay** → işlemi gör → **"Ben yapmadım"** → onayı geçir
 - Beklenen: *"Kartınız bloke edildi, tutar hesabınıza iade edildi."*
 

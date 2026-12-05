@@ -100,15 +100,33 @@ Yanlış rolle URL'e gidilirse Spring Security 403 döner. Şifreler 1234.
 
 ## Uçtan uca doğrulama (tekrar üretilebilir)
 
-Uygulama çalışırken ve veri temizken (`scripts/demo-reset.sh` → uygulamayı başlat):
+Çalıştırma sırası önemlidir (uygulama açıkken):
+
+```bash
+scripts/demo-reset.sh                 # temiz veri; uygulamayı başlat
+scripts/demo-e2e.sh                   # DEMO.md'yi oynatır, alarm 1 ve 2'yi oluşturur
+ALARM_ID=1 scripts/sayfa-kontrol.sh   # alarm 1 artık var
+scripts/demo-reset.sh                 # sunumdan önce veriyi tekrar temizle
+```
 
 | Komut | Ne kontrol eder | Bu sürümdeki sonuç |
 |---|---|---|
-| `scripts/demo-e2e.sh` | `docs/DEMO.md`'deki 11 adımı HTTP istekleriyle (giriş + CSRF) oynatır; her adımda DEMO.md'de yazan mesajı/sayıyı ekranda arar | 28 kontrolün 28'i geçti |
-| `ALARM_ID=1 scripts/sayfa-kontrol.sh` | 3 rolün 32 sayfası + 3 anonim adres: HTTP 200, giriş/hata sayfasına düşmeme, ortak menü ve CSS, sayfada dış kaynak olmaması | 35 kontrolün 35'i geçti |
+| `scripts/demo-e2e.sh` | DEMO.md'deki 11 adımı HTTP istekleriyle (giriş + CSRF) oynatır ve her adımın ana mesajını arar; ayrıca şu sayıları: 2. adım 105 ve 5. adım 75 (kural adları ve puanlarıyla, mesajın tamamı), rozet 1–3 + okunmamışlar arasında FRAUD_TEYIT, alarm detayında toplam puan 75, denetim log'un ilk satırı (kural 2, UPDATE, Sistem Yöneticisi), İzmir/Elektronik alarm 2 / fraud 2, fraud halkası derinlikleri (Elif 1, Mehmet 2) | 28 kontrolün 28'i geçti |
+| `ALARM_ID=1 scripts/sayfa-kontrol.sh` | 3 rolün sayfaları + 3 anonim adres: HTTP 200, giriş/hata sayfasına düşmeme, ortak menü ve CSS, sayfada dış (http/https) kaynak olmaması | `demo-e2e.sh` sonrası: 36 kontrolün 36'sı (33 sayfa + 3 anonim). Temiz veride `ALARM_ID` olmadan: 34/34 |
 | `grep -rnE '(src\|href)="https?://' src/main/resources/templates; grep -rnE 'https?://\|@import\|@font-face' src/main/resources/static/css` | Şablonlarda ve CSS'te internetten yüklenen hiçbir şey yok | 0 satır |
 
-`demo-e2e.sh` veriyi değiştirir; sunumdan önce `scripts/demo-reset.sh` tekrar çalıştırılmalı.
+**`demo-e2e.sh`'ın kontrol ETMEDİKLERİ** (ekranda elle gösterilir): alarm detayındaki kural başına puanlar
+(60 / 15; yalnızca kural adları ve toplam 75 kontrol edilir), 6. adımdan sonra Can'ın kartının BLOKE olması ve
+iade, denetim log'daki eski eşik değeri (5), rapor tablosunda İzmir/Elektronik satırının en üstte olması.
+
+**Neden temiz veride `ALARM_ID=1` ile 34/36?** (bu turdan önceki sayfa listesiyle 33/35) `sayfa-kontrol.sh` `ALARM_ID=1` ile analist ve admin için `/analist/alarmlar/1`'i
+de açar. Seed veri, risk trigger'ı kapalıyken yüklendiği için temiz veride hiç alarm yoktur; bu adres alarm
+listesine yönlendirir (HTTP 302) ve bu iki kontrol FAIL olur. Alarm 1 ancak `demo-e2e.sh`'tan sonra vardır.
+Ölçüm: temiz veride `ALARM_ID=1` → 34/36, iki FAIL `/analist/alarmlar/1 : HTTP 302`; `demo-e2e.sh` sonrası → 36/36.
+
+**Denetim log kontrolünün kırmızıya dönebildiği gösterildi:** script'in bir kopyasında beklenen kullanıcı
+bilerek `FraudAnalisti` yapıldığında `FAIL 8 log ilk satır` ve çıkış kodu 1 alındı (eski kontrol, admin adı
+menüde de yazdığı için hiçbir zaman başarısız olamıyordu).
 
 **Önceki sürümde geçmeyen 2 kontrol (23 kontrolün 2'si) ve çözümü:**
 1. *2. adım puanı* — DEMO.md 75 yazıyordu, ekranda **105** çıktı. Sebep HIZ kuralı: simülatör Ankara işlemini
@@ -117,14 +135,15 @@ Uygulama çalışırken ve veri temizken (`scripts/demo-reset.sh` → uygulamay�
    sırayla 105 ölçüldü). DEMO.md, adımlar yazılı sırayla oynandığında çıkan 105'e ve kural kırılımına göre
    düzeltildi; 1. adımın işyeri de (Kızılay Market — Ankara) sabitlendi.
 2. *3. adım rozet sayısı* — DEMO.md "(1)" yazıyordu, bir denemede **2** çıktı (ek TEMPO bütçe bildirimi).
-   Seed tutarları `random()` ile üretildiği için TEMPO bildirimi bazı sıfırlamalarda oluşur, bazılarında
-   oluşmaz. DEMO.md artık "genelde 1, TEMPO düşerse 2" diyor; kontrol 1 veya 2'yi kabul ediyor.
+   DEMO.md artık bütçe bildirimlerini (TEMPO, LIMIT_ASIMI) açıklıyor; kontrol 1–3'ü kabul edip okunmamış
+   bildirim tiplerini yazdırıyor.
 
 ## Zayıf kalan / dikkat edilecek noktalar
 
-1. **Seed verisi rastgele:** `random()` tutarları yüzünden 3. adımdaki rozet sayısı (1/2) ve rapordaki alarm
-   oranı sıfırlamadan sıfırlamaya değişebilir.
-2. **HIZ kuralı sunum temposuna bağlı:** 1. ve 2. adım arasında 10 dakikadan fazla geçerse 2. adımın puanı 75 olur.
+1. **Seed verisi rastgele:** `random()` tutarları yüzünden 3. adımdaki rozet sayısı (1–3) sıfırlamadan
+   sıfırlamaya değişebilir. Rapordaki işlem sayısı/alarm oranı ise rastgelelikten değil, sunum gününden etkilenir.
+2. **Puanlar sunum temposuna ve saatine bağlı:** 1. ve 2. adım arasında 10 dakikadan fazla geçerse HIZ
+   tetiklenmez ve 2. adımın puanı 75 olur; demo 00:00–06:00 arasında yapılırsa GECE (+20) eklenir (125 / 95).
 3. **Testler geliştirme veritabanında çalışır:** ayrı test veritabanı yok; her test rollback edilir ama
    temiz demo verisi bekler. Önce `scripts/demo-reset.sh`.
 4. **Seed şifreler düz metin** (`{noop}1234`); arayüzden eklenen/güncellenen şifreler BCrypt ile saklanır.
