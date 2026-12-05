@@ -1,16 +1,14 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Hata</title>
-    <style>
-        body { font-family: sans-serif; max-width: 480px; margin: 80px auto; }
-        p.mesaj { color: #b00020; }
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Hata')}"></head>
 <body>
-<h2>İşlem gerçekleştirilemedi</h2>
-<p class="mesaj" th:text="${mesaj}"></p>
-<a href="javascript:history.back()">Geri dön</a>
+<header th:replace="~{fragments/layout :: menu}"></header>
+<main class="sayfa">
+<div class="hata-kutu">
+    <h2>İşlem gerçekleştirilemedi</h2>
+    <p class="mesaj" th:text="${mesaj}"></p>
+    <a href="javascript:history.back()">Geri dön</a>
+</div>
+</main>
 </body>
 </html>

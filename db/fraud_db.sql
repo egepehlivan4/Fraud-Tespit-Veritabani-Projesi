@@ -217,11 +217,140 @@ CREATE FUNCTION fn_aktif_kullanici() RETURNS INT AS $$
     SELECT NULLIF(current_setting('app.kullanici_id', TRUE), '')::INT;
 $$ LANGUAGE sql STABLE;
 
+-- Kullanıcının rolü verilen rollerden biri mi? (procedure'lerdeki yetki kontrolü)
+CREATE FUNCTION fn_rol_var_mi(p_kullanici_id INT, p_roller VARCHAR[]) RETURNS BOOLEAN AS $$
+    SELECT EXISTS (SELECT 1 FROM kullanici k JOIN rol r ON r.id = k.rol_id
+                   WHERE k.id = p_kullanici_id AND r.ad = ANY(p_roller));
+$$ LANGUAGE sql STABLE;
+
+-- ---------------------------------------------------------------------
+-- 2.1 FRAUD KURALLARI — her kural kendi küçük fonksiyonu
+--  Hepsi aynı sözleşmeye uyar: kural ihlal edildiyse analistin göreceği
+--  açıklamayı, edilmediyse NULL döner. Puanı fn_islem_risk ekler.
+-- ---------------------------------------------------------------------
+
+-- GECE: 00:00–05:59 arası işlem
+CREATE FUNCTION fn_kural_gece(p_islem islem) RETURNS VARCHAR AS $$
+BEGIN
+    IF EXTRACT(HOUR FROM p_islem.tarih) < 6 THEN
+        RETURN 'Gece saatinde işlem (' || to_char(p_islem.tarih, 'HH24:MI') || ')';
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+-- YUKSEK_TUTAR: tutar, kartın son 90 gün ortalamasının p_esik katından büyük
+-- (ortalama anlamlı olsun diye en az 3 geçmiş işlem gerekir)
+CREATE FUNCTION fn_kural_yuksek_tutar(p_islem islem, p_esik NUMERIC) RETURNS VARCHAR AS $$
+DECLARE
+    v_ort  NUMERIC;
+    v_sayi INT;
+BEGIN
+    SELECT AVG(tutar), COUNT(*) INTO v_ort, v_sayi
+    FROM islem
+    WHERE kart_id = p_islem.kart_id AND id <> p_islem.id
+      AND tarih BETWEEN p_islem.tarih - INTERVAL '90 days' AND p_islem.tarih;
+
+    IF v_sayi >= 3 AND p_islem.tutar > v_ort * p_esik THEN
+        RETURN 'Tutar ortalamanın ' || round(p_islem.tutar / v_ort, 1) || ' katı';
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+-- YENI_ISYERI: kart bu işyerinde ilk kez kullanılıyor
+CREATE FUNCTION fn_kural_yeni_isyeri(p_islem islem) RETURNS VARCHAR AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM islem
+                   WHERE kart_id = p_islem.kart_id AND isyeri_id = p_islem.isyeri_id
+                     AND id <> p_islem.id) THEN
+        RETURN 'Kart bu işyerinde ilk kez kullanıldı';
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+-- HIZ: son 10 dakikada (bu işlem dahil) p_esik kadar veya daha fazla işlem
+CREATE FUNCTION fn_kural_hiz(p_islem islem, p_esik NUMERIC) RETURNS VARCHAR AS $$
+DECLARE
+    v_sayi INT;
+BEGIN
+    SELECT COUNT(*) INTO v_sayi FROM islem
+    WHERE kart_id = p_islem.kart_id
+      AND tarih BETWEEN p_islem.tarih - INTERVAL '10 minutes' AND p_islem.tarih;
+
+    IF v_sayi >= p_esik THEN
+        RETURN '10 dakikada ' || v_sayi || ' işlem';
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+-- IMKANSIZ_SEYAHAT: önceki işlemin şehrinden buraya gitmek için gereken
+-- hız p_esik km/saat'ten fazla (aynı şehir sayılan 50 km altı hariç)
+CREATE FUNCTION fn_kural_imkansiz_seyahat(p_islem islem, p_esik NUMERIC) RETURNS VARCHAR AS $$
+DECLARE
+    v_onceki RECORD;
+    v_km     NUMERIC;
+    v_saat   NUMERIC;
+    v_hiz    NUMERIC;
+BEGIN
+    -- kartın bir önceki işlemi ve şehri
+    SELECT i.tarih, s.ad, s.enlem, s.boylam INTO v_onceki
+    FROM islem i
+    JOIN isyeri y ON y.id = i.isyeri_id
+    JOIN sehir  s ON s.id = y.sehir_id
+    WHERE i.kart_id = p_islem.kart_id AND i.id <> p_islem.id AND i.tarih <= p_islem.tarih
+    ORDER BY i.tarih DESC LIMIT 1;
+
+    IF NOT FOUND THEN
+        RETURN NULL;                              -- kartın ilk işlemi
+    END IF;
+
+    -- önceki şehir ile bu işlemin şehri arası mesafe
+    SELECT fn_mesafe_km(v_onceki.enlem, v_onceki.boylam, s.enlem, s.boylam) INTO v_km
+    FROM isyeri y JOIN sehir s ON s.id = y.sehir_id
+    WHERE y.id = p_islem.isyeri_id;
+
+    v_saat := EXTRACT(EPOCH FROM (p_islem.tarih - v_onceki.tarih)) / 3600.0;
+    IF v_km <= 50 THEN
+        RETURN NULL;
+    END IF;
+
+    v_hiz := CASE WHEN v_saat = 0 THEN 99999 ELSE v_km / v_saat END;
+    IF v_hiz > p_esik THEN
+        RETURN v_onceki.ad || ' → ' || v_km || ' km, ' || round(v_saat * 60) || ' dk içinde';
+    END IF;
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+-- ---------------------------------------------------------------------
+-- 2.2 FRAUD SONUCU — kartı blokla, işlemi reddet, parayı iade et
+--  sp_alarm_karar (analist FRAUD dedi) ve sp_musteri_teyit (müşteri
+--  "ben yapmadım" dedi) aynı üç adımı uygular; tek yerde tutulur.
+-- ---------------------------------------------------------------------
+CREATE FUNCTION fn_fraud_sonucu_uygula(p_islem_id BIGINT) RETURNS VOID AS $$
+DECLARE
+    v_islem islem%ROWTYPE;
+BEGIN
+    SELECT * INTO v_islem FROM islem WHERE id = p_islem_id;
+
+    UPDATE kart  SET durum = 'BLOKE'      WHERE id = v_islem.kart_id;
+    UPDATE islem SET durum = 'REDDEDILDI' WHERE id = v_islem.id;   -- trg_islem_iade tetiklenir
+    UPDATE hesap SET bakiye = bakiye + v_islem.tutar
+    WHERE id = (SELECT hesap_id FROM kart WHERE id = v_islem.kart_id);
+END;
+$$ LANGUAGE plpgsql;
+
 -- =====================================================================
 -- 3) TRIGGER'LAR
 -- =====================================================================
 
--- 3.1 BEFORE INSERT: bloke kart ve yetersiz bakiye kontrolü
+-- 3.1 trg_islem_on_kontrol
+--  Ne zaman: islem tablosuna her INSERT'ten ÖNCE.
+--  Ne yapar: kart AKTIF değilse veya bakiye yetmiyorsa işlemi reddeder.
+--  Neden:    geçersiz işlem hiç kaydedilmesin; Java'dan gelen her yol bu kontrolden geçer.
 CREATE FUNCTION fn_islem_on_kontrol() RETURNS trigger AS $$
 DECLARE
     v_durum  VARCHAR;
@@ -245,95 +374,43 @@ CREATE TRIGGER trg_islem_on_kontrol
 BEFORE INSERT ON islem
 FOR EACH ROW EXECUTE FUNCTION fn_islem_on_kontrol();
 
--- 3.2 AFTER INSERT: bakiyeden düş + risk puanı hesapla + gerekirse alarm aç
+-- 3.2 trg_islem_risk
+--  Ne zaman: islem tablosuna her INSERT'ten SONRA.
+--  Ne yapar: bakiyeden düşer, aktif kuralları tek tek dener, ihlalleri
+--            kural_ihlal'e yazar, toplam puan eşiği geçerse alarm açar ve
+--            müşteriye "siz mi yaptınız?" bildirimi gönderir.
+--  Neden:    fraud kararı veritabanında, işlemle aynı transaction içinde verilir.
 CREATE FUNCTION fn_islem_risk() RETURNS trigger AS $$
 DECLARE
-    r           RECORD;
+    r           kural%ROWTYPE;
+    v_aciklama  VARCHAR;
     v_toplam    INT := 0;
     v_esik      NUMERIC;
-    v_sayi      INT;
-    v_ort       NUMERIC;
-    v_onceki    RECORD;
-    v_km        NUMERIC;
-    v_saat      NUMERIC;
-    v_hiz       NUMERIC;
 BEGIN
-    -- bakiyeden düş
+    -- 1) bakiyeden düş
     UPDATE hesap SET bakiye = bakiye - NEW.tutar
     WHERE id = (SELECT hesap_id FROM kart WHERE id = NEW.kart_id);
 
+    -- 2) her aktif kuralı dene (aynı tipten birden fazla kademeli kural olabilir)
     FOR r IN SELECT * FROM kural WHERE aktif LOOP
+        v_aciklama := CASE r.kod
+            WHEN 'GECE'             THEN fn_kural_gece(NEW)
+            WHEN 'YUKSEK_TUTAR'     THEN fn_kural_yuksek_tutar(NEW, r.esik)
+            WHEN 'YENI_ISYERI'      THEN fn_kural_yeni_isyeri(NEW)
+            WHEN 'HIZ'              THEN fn_kural_hiz(NEW, r.esik)
+            WHEN 'IMKANSIZ_SEYAHAT' THEN fn_kural_imkansiz_seyahat(NEW, r.esik)
+        END;
 
-        -- GECE: 00:00–05:59 arası işlem
-        IF r.kod = 'GECE' AND EXTRACT(HOUR FROM NEW.tarih) < 6 THEN
-            INSERT INTO kural_ihlal VALUES (NEW.id, r.id, r.puan,
-                'Gece saatinde işlem (' || to_char(NEW.tarih,'HH24:MI') || ')');
+        IF v_aciklama IS NOT NULL THEN
+            INSERT INTO kural_ihlal VALUES (NEW.id, r.id, r.puan, v_aciklama);
             v_toplam := v_toplam + r.puan;
-
-        -- YUKSEK_TUTAR: kartın son 90 gün ortalamasının esik katı
-        ELSIF r.kod = 'YUKSEK_TUTAR' THEN
-            SELECT AVG(tutar), COUNT(*) INTO v_ort, v_sayi
-            FROM islem
-            WHERE kart_id = NEW.kart_id AND id <> NEW.id
-              AND tarih BETWEEN NEW.tarih - INTERVAL '90 days' AND NEW.tarih;
-            IF v_sayi >= 3 AND NEW.tutar > v_ort * r.esik THEN
-                INSERT INTO kural_ihlal VALUES (NEW.id, r.id, r.puan,
-                    'Tutar ortalamanın ' || round(NEW.tutar / v_ort, 1) || ' katı');
-                v_toplam := v_toplam + r.puan;
-            END IF;
-
-        -- YENI_ISYERI: kart bu işyerinde ilk kez kullanılıyor
-        ELSIF r.kod = 'YENI_ISYERI' THEN
-            IF NOT EXISTS (SELECT 1 FROM islem
-                           WHERE kart_id = NEW.kart_id AND isyeri_id = NEW.isyeri_id
-                             AND id <> NEW.id) THEN
-                INSERT INTO kural_ihlal VALUES (NEW.id, r.id, r.puan,
-                    'Kart bu işyerinde ilk kez kullanıldı');
-                v_toplam := v_toplam + r.puan;
-            END IF;
-
-        -- HIZ: son 10 dakikada esik kadar veya daha fazla işlem
-        ELSIF r.kod = 'HIZ' THEN
-            SELECT COUNT(*) INTO v_sayi FROM islem
-            WHERE kart_id = NEW.kart_id
-              AND tarih BETWEEN NEW.tarih - INTERVAL '10 minutes' AND NEW.tarih;
-            IF v_sayi >= r.esik THEN
-                INSERT INTO kural_ihlal VALUES (NEW.id, r.id, r.puan,
-                    '10 dakikada ' || v_sayi || ' işlem');
-                v_toplam := v_toplam + r.puan;
-            END IF;
-
-        -- IMKANSIZ_SEYAHAT: önceki işlemle arasındaki hız > esik km/saat
-        ELSIF r.kod = 'IMKANSIZ_SEYAHAT' THEN
-            SELECT i.tarih, s.ad, s.enlem, s.boylam INTO v_onceki
-            FROM islem i
-            JOIN isyeri y ON y.id = i.isyeri_id
-            JOIN sehir  s ON s.id = y.sehir_id
-            WHERE i.kart_id = NEW.kart_id AND i.id <> NEW.id AND i.tarih <= NEW.tarih
-            ORDER BY i.tarih DESC LIMIT 1;
-
-            IF FOUND THEN
-                SELECT fn_mesafe_km(v_onceki.enlem, v_onceki.boylam, s.enlem, s.boylam)
-                INTO v_km
-                FROM isyeri y JOIN sehir s ON s.id = y.sehir_id
-                WHERE y.id = NEW.isyeri_id;
-
-                v_saat := EXTRACT(EPOCH FROM (NEW.tarih - v_onceki.tarih)) / 3600.0;
-                IF v_km > 50 THEN
-                    v_hiz := CASE WHEN v_saat = 0 THEN 99999 ELSE v_km / v_saat END;
-                    IF v_hiz > r.esik THEN
-                        INSERT INTO kural_ihlal VALUES (NEW.id, r.id, r.puan,
-                            v_onceki.ad || ' → ' || v_km || ' km, '
-                            || round(v_saat * 60) || ' dk içinde');
-                        v_toplam := v_toplam + r.puan;
-                    END IF;
-                END IF;
-            END IF;
         END IF;
     END LOOP;
 
+    -- 3) toplam puanı işleme yaz
     UPDATE islem SET risk_puani = v_toplam WHERE id = NEW.id;
 
+    -- 4) eşik aşıldıysa alarm + müşteriye teyit bildirimi
     SELECT deger INTO v_esik FROM ayar WHERE anahtar = 'ALARM_ESIK';
     IF v_toplam >= v_esik THEN
         INSERT INTO alarm(islem_id, toplam_puan) VALUES (NEW.id, v_toplam);
@@ -352,7 +429,11 @@ CREATE TRIGGER trg_islem_risk
 AFTER INSERT ON islem
 FOR EACH ROW EXECUTE FUNCTION fn_islem_risk();
 
--- 3.3 Denetim log'u (kart, kural, ayar, kullanici tablolarında her değişiklik)
+-- 3.3 trg_denetim_kart / trg_denetim_kural / trg_denetim_kullanici
+--  Ne zaman: kart, kural, kullanici tablolarında her INSERT/UPDATE/DELETE'ten sonra.
+--  Ne yapar: eski ve yeni satırı JSON olarak, işlemi yapan kullanıcıyla
+--            (app.kullanici_id) birlikte denetim_log'a yazar.
+--  Neden:    "kim, neyi, ne zaman değiştirdi" sorusunun cevabı; uygulama atlatılsa da kayıt düşer.
 CREATE FUNCTION fn_denetim() RETURNS trigger AS $$
 BEGIN
     INSERT INTO denetim_log(tablo, kayit_id, islem_tipi, eski, yeni, kullanici_id)
@@ -376,7 +457,10 @@ CREATE TRIGGER trg_denetim_kural     AFTER INSERT OR UPDATE OR DELETE ON kural
 CREATE TRIGGER trg_denetim_kullanici AFTER INSERT OR UPDATE OR DELETE ON kullanici
     FOR EACH ROW EXECUTE FUNCTION fn_denetim();
 
--- 3.4 Kapanmış alarmın kararı değiştirilemez
+-- 3.4 trg_alarm_kilit
+--  Ne zaman: alarm tablosunda her UPDATE'ten önce.
+--  Ne yapar: BEKLIYOR dışındaki (kapanmış) bir alarmın durumunun değişmesini engeller.
+--  Neden:    verilmiş FRAUD/TEMIZ kararı sonradan sessizce değiştirilemesin.
 CREATE FUNCTION fn_alarm_kilit() RETURNS trigger AS $$
 BEGIN
     IF OLD.durum <> 'BEKLIYOR' AND NEW.durum <> OLD.durum THEN
@@ -390,7 +474,10 @@ CREATE TRIGGER trg_alarm_kilit
 BEFORE UPDATE ON alarm
 FOR EACH ROW EXECUTE FUNCTION fn_alarm_kilit();
 
--- 3.4b İptal edilen kartın durumu hiçbir şekilde değiştirilemez
+-- 3.5 trg_kart_iptal_kilit
+--  Ne zaman: kart tablosunda her UPDATE'ten önce.
+--  Ne yapar: IPTAL edilmiş kartın durumunun değişmesini engeller.
+--  Neden:    iptal kalıcıdır; iptal kart yeniden aktif edilip kullanılamaz.
 CREATE FUNCTION fn_kart_iptal_kilit() RETURNS trigger AS $$
 BEGIN
     IF OLD.durum = 'IPTAL' AND NEW.durum <> OLD.durum THEN
@@ -405,7 +492,7 @@ BEFORE UPDATE ON kart
 FOR EACH ROW EXECUTE FUNCTION fn_kart_iptal_kilit();
 
 -- ---------------------------------------------------------------------
--- 3.5 KİŞİSEL HARCAMA PROFİLİ — online öğrenme
+-- 3.6 KİŞİSEL HARCAMA PROFİLİ — online öğrenme
 --  Ay bitince o ayın toplamı modele katılır:
 --     fark     = gerçek - ortalama
 --     ortalama = ortalama + α·fark
@@ -458,7 +545,70 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
--- Hesap açılınca boş profil oluştur
+-- p_ay'dan önce biten ama modele henüz katılmamış ayları sırayla öğret
+-- (hem her işlemde trigger, hem sp_profil_yeniden_egit bunu kullanır)
+CREATE FUNCTION fn_biten_aylari_ogren(p_hesap_id INT, p_ay DATE) RETURNS VOID AS $$
+DECLARE
+    v_son_ay DATE;
+    m        RECORD;
+BEGIN
+    SELECT son_ay INTO v_son_ay FROM harcama_profili WHERE hesap_id = p_hesap_id;
+    FOR m IN SELECT ay, toplam FROM aylik_harcama
+             WHERE hesap_id = p_hesap_id AND ay < p_ay
+               AND (v_son_ay IS NULL OR ay > v_son_ay)
+             ORDER BY ay
+    LOOP
+        PERFORM fn_profil_ogren(p_hesap_id, m.ay, m.toplam);
+    END LOOP;
+END;
+$$ LANGUAGE plpgsql;
+
+-- Bu ayın harcama toplamı sınırı aştıysa (LIMIT_ASIMI) ya da bu hızla
+-- aşacaksa (TEMPO) müşteriye ayda en fazla bir kez bildirim yaz
+CREATE FUNCTION fn_butce_bildirimi(p_kullanici_id INT, p_hesap_id INT, p_ay DATE,
+                                   p_ay_toplam NUMERIC, p_tarih TIMESTAMP) RETURNS VOID AS $$
+DECLARE
+    v_sinir  NUMERIC;
+    v_gun    INT;
+    v_ay_gun INT;
+    v_tahmin NUMERIC;
+BEGIN
+    -- müşteri bildirimleri kapattıysa hiçbir şey yapma
+    IF NOT COALESCE((SELECT bildirim_aktif FROM musteri_ayar
+                     WHERE kullanici_id = p_kullanici_id), TRUE) THEN
+        RETURN;
+    END IF;
+
+    v_sinir := fn_ust_sinir(p_hesap_id);
+    IF v_sinir IS NULL THEN RETURN; END IF;       -- model henüz eğitilmedi
+
+    IF p_ay_toplam > v_sinir THEN
+        INSERT INTO bildirim(kullanici_id, hesap_id, tip, mesaj, ay)
+        VALUES (p_kullanici_id, p_hesap_id, 'LIMIT_ASIMI',
+                'Bu ay ' || p_ay_toplam || ' TL harcadınız. Size göre normal üst sınır '
+                || v_sinir || ' TL idi.', p_ay)
+        ON CONFLICT DO NOTHING;
+        RETURN;
+    END IF;
+
+    -- Tempo: bu hızla giderse ay sonunda sınırı aşacak mı? (ilk 4 gün tahmin yapılmaz)
+    v_gun    := EXTRACT(DAY FROM p_tarih);
+    v_ay_gun := EXTRACT(DAY FROM (p_ay + INTERVAL '1 month - 1 day'));
+    v_tahmin := round(p_ay_toplam / v_gun * v_ay_gun, 2);
+    IF v_gun >= 5 AND v_tahmin > v_sinir THEN
+        INSERT INTO bildirim(kullanici_id, hesap_id, tip, mesaj, ay)
+        VALUES (p_kullanici_id, p_hesap_id, 'TEMPO',
+                'Bu hızla ay sonunda yaklaşık ' || v_tahmin
+                || ' TL harcayacaksınız (sınırınız ' || v_sinir || ' TL).', p_ay)
+        ON CONFLICT DO NOTHING;
+    END IF;
+END;
+$$ LANGUAGE plpgsql;
+
+-- 3.7 trg_hesap_profil_ac
+--  Ne zaman: hesap tablosuna her INSERT'ten sonra.
+--  Ne yapar: yeni hesap için boş bir harcama profili satırı açar.
+--  Neden:    her hesabın profili olsun; trigger'lar profil satırını hazır bulsun.
 CREATE FUNCTION fn_hesap_profil_ac() RETURNS trigger AS $$
 BEGIN
     INSERT INTO harcama_profili(hesap_id) VALUES (NEW.id);
@@ -470,34 +620,25 @@ CREATE TRIGGER trg_hesap_profil_ac
 AFTER INSERT ON hesap
 FOR EACH ROW EXECUTE FUNCTION fn_hesap_profil_ac();
 
--- Her işlemde: biten ayları öğren → bu ayın toplamını güncelle → bildirim kontrolü
+-- 3.8 trg_islem_profil
+--  Ne zaman: islem tablosuna her INSERT'ten sonra.
+--  Ne yapar: biten ayları modele öğretir, bu ayın toplamını günceller,
+--            gerekirse bütçe bildirimi (LIMIT_ASIMI / TEMPO) yazar.
+--  Neden:    model her işlemle kendiliğinden güncel kalır; ayrı bir zamanlanmış iş gerekmez.
 CREATE FUNCTION fn_islem_profil() RETURNS trigger AS $$
 DECLARE
-    v_hesap    INT;
-    v_kul      INT;
-    v_ay       DATE := date_trunc('month', NEW.tarih)::DATE;
-    v_son_ay   DATE;
-    v_toplam   NUMERIC;
-    v_sinir    NUMERIC;
-    v_gun      INT;
-    v_ay_gun   INT;
-    v_tahmin   NUMERIC;
-    m          RECORD;
+    v_hesap  INT;
+    v_kul    INT;
+    v_ay     DATE := date_trunc('month', NEW.tarih)::DATE;
+    v_toplam NUMERIC;
 BEGIN
     SELECT h.id, h.kullanici_id INTO v_hesap, v_kul
     FROM kart k JOIN hesap h ON h.id = k.hesap_id WHERE k.id = NEW.kart_id;
 
-    -- 1) Yeni aya girildiyse, kapanan ayları sırayla modele öğret
-    SELECT son_ay INTO v_son_ay FROM harcama_profili WHERE hesap_id = v_hesap;
-    FOR m IN SELECT ay, toplam FROM aylik_harcama
-             WHERE hesap_id = v_hesap AND ay < v_ay
-               AND (v_son_ay IS NULL OR ay > v_son_ay)
-             ORDER BY ay
-    LOOP
-        PERFORM fn_profil_ogren(v_hesap, m.ay, m.toplam);
-    END LOOP;
+    -- 1) yeni aya girildiyse kapanan ayları modele öğret
+    PERFORM fn_biten_aylari_ogren(v_hesap, v_ay);
 
-    -- 2) Bu ayın toplamını güncelle
+    -- 2) bu ayın toplamını güncelle
     INSERT INTO aylik_harcama(hesap_id, ay, toplam, islem_sayisi)
     VALUES (v_hesap, v_ay, NEW.tutar, 1)
     ON CONFLICT (hesap_id, ay) DO UPDATE
@@ -505,34 +646,8 @@ BEGIN
            islem_sayisi = aylik_harcama.islem_sayisi + 1
     RETURNING toplam INTO v_toplam;
 
-    -- 3) Bildirim kontrolü
-    IF NOT COALESCE((SELECT bildirim_aktif FROM musteri_ayar
-                     WHERE kullanici_id = v_kul), TRUE) THEN
-        RETURN NEW;
-    END IF;
-
-    v_sinir := fn_ust_sinir(v_hesap);
-    IF v_sinir IS NULL THEN RETURN NEW; END IF;   -- model henüz eğitilmedi
-
-    IF v_toplam > v_sinir THEN
-        INSERT INTO bildirim(kullanici_id, hesap_id, tip, mesaj, ay)
-        VALUES (v_kul, v_hesap, 'LIMIT_ASIMI',
-                'Bu ay ' || v_toplam || ' TL harcadınız. Size göre normal üst sınır '
-                || v_sinir || ' TL idi.', v_ay)
-        ON CONFLICT DO NOTHING;
-    ELSE
-        -- Tempo: bu hızla giderse ay sonunda sınırı aşacak mı?
-        v_gun    := EXTRACT(DAY FROM NEW.tarih);
-        v_ay_gun := EXTRACT(DAY FROM (v_ay + INTERVAL '1 month - 1 day'));
-        v_tahmin := round(v_toplam / v_gun * v_ay_gun, 2);
-        IF v_gun >= 5 AND v_tahmin > v_sinir THEN
-            INSERT INTO bildirim(kullanici_id, hesap_id, tip, mesaj, ay)
-            VALUES (v_kul, v_hesap, 'TEMPO',
-                    'Bu hızla ay sonunda yaklaşık ' || v_tahmin
-                    || ' TL harcayacaksınız (sınırınız ' || v_sinir || ' TL).', v_ay)
-            ON CONFLICT DO NOTHING;
-        END IF;
-    END IF;
+    -- 3) bütçe bildirimi
+    PERFORM fn_butce_bildirimi(v_kul, v_hesap, v_ay, v_toplam, NEW.tarih);
 
     RETURN NEW;
 END;
@@ -542,7 +657,10 @@ CREATE TRIGGER trg_islem_profil
 AFTER INSERT ON islem
 FOR EACH ROW EXECUTE FUNCTION fn_islem_profil();
 
--- Fraud nedeniyle reddedilen işlem aylık harcamadan düşülür
+-- 3.9 trg_islem_iade
+--  Ne zaman: islem.durum ONAYLANDI → REDDEDILDI olduğunda (UPDATE sonrası).
+--  Ne yapar: reddedilen işlemin tutarını o ayın harcama toplamından düşer.
+--  Neden:    fraud olduğu anlaşılan işlem müşterinin harcama alışkanlığını bozmasın.
 CREATE FUNCTION fn_islem_iade() RETURNS trigger AS $$
 BEGIN
     UPDATE aylik_harcama
@@ -563,12 +681,13 @@ EXECUTE FUNCTION fn_islem_iade();
 -- 4) STORED PROCEDURE'LER
 -- =====================================================================
 
--- 4.0 Modeli geçmiş veriden sıfırdan eğit (ilk kurulum / yeniden eğitim)
+-- 4.0 sp_profil_yeniden_egit
+--  Ne zaman: kurulumda her hesap için ve Admin → Model ekranında "Yeniden eğit".
+--  Ne yapar: hesabın modelini sıfırlar, aylık toplamları onaylı işlemlerden
+--            yeniden hesaplar ve biten ayları baştan öğretir.
+--  Neden:    geçmiş veri değiştiğinde (ör. elle yükleme) model tutarlı hale gelsin.
 CREATE PROCEDURE sp_profil_yeniden_egit(p_hesap_id INT)
 LANGUAGE plpgsql AS $$
-DECLARE
-    m     RECORD;
-    v_ay  DATE := date_trunc('month', NOW())::DATE;
 BEGIN
     DELETE FROM aylik_harcama  WHERE hesap_id = p_hesap_id;
     DELETE FROM profil_gecmisi WHERE hesap_id = p_hesap_id;
@@ -582,24 +701,18 @@ BEGIN
     WHERE k.hesap_id = p_hesap_id AND i.durum = 'ONAYLANDI'
     GROUP BY 1, 2;
 
-    FOR m IN SELECT ay, toplam FROM aylik_harcama
-             WHERE hesap_id = p_hesap_id AND ay < v_ay ORDER BY ay
-    LOOP
-        PERFORM fn_profil_ogren(p_hesap_id, m.ay, m.toplam);
-    END LOOP;
+    PERFORM fn_biten_aylari_ogren(p_hesap_id, date_trunc('month', NOW())::DATE);
 END;
 $$;
 
--- =====================================================================
-
--- 4.1 Analist kararı: FRAUD ise kart bloke + işlem iade
+-- 4.1 sp_alarm_karar
+--  Ne zaman: Analist → Alarm detay ekranında FRAUD / TEMIZ butonu.
+--  Ne yapar: alarmı kapatır; FRAUD ise kartı bloklar, işlemi reddeder, parayı iade eder.
+--  Neden:    karar ve sonuçları tek transaction'da, yetki kontrolüyle birlikte uygulanır.
 CREATE PROCEDURE sp_alarm_karar(p_alarm_id INT, p_analist_id INT, p_karar VARCHAR)
 LANGUAGE plpgsql AS $$
-DECLARE
-    v_islem RECORD;
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM kullanici k JOIN rol r ON r.id = k.rol_id
-                   WHERE k.id = p_analist_id AND r.ad IN ('ANALIST','ADMIN')) THEN
+    IF NOT fn_rol_var_mi(p_analist_id, ARRAY['ANALIST','ADMIN']) THEN
         RAISE EXCEPTION 'Bu işlem için analist yetkisi gerekli';
     END IF;
     IF p_karar NOT IN ('FRAUD','TEMIZ') THEN
@@ -613,24 +726,22 @@ BEGIN
     WHERE id = p_alarm_id;
 
     IF p_karar = 'FRAUD' THEN
-        SELECT i.* INTO v_islem FROM islem i JOIN alarm a ON a.islem_id = i.id
-        WHERE a.id = p_alarm_id;
-
-        UPDATE kart SET durum = 'BLOKE' WHERE id = v_islem.kart_id;
-        UPDATE islem SET durum = 'REDDEDILDI' WHERE id = v_islem.id;
-        UPDATE hesap SET bakiye = bakiye + v_islem.tutar
-        WHERE id = (SELECT hesap_id FROM kart WHERE id = v_islem.kart_id);
+        PERFORM fn_fraud_sonucu_uygula((SELECT islem_id FROM alarm WHERE id = p_alarm_id));
     END IF;
 END;
 $$;
 
--- 4.2 Müşteri teyidi: "Bu işlemi siz mi yaptınız?"
+-- 4.2 sp_musteri_teyit
+--  Ne zaman: Müşteri → Bekleyen Onay ekranında "Ben yaptım" / "Ben yapmadım".
+--  Ne yapar: "ben yaptım" → alarm TEMIZ; "ben yapmadım" → alarm FRAUD,
+--            kart bloke, işlem reddedilir, para iade edilir.
+--  Neden:    müşteri sadece kendi hesabındaki ve hâlâ bekleyen alarmı yanıtlayabilir.
 CREATE PROCEDURE sp_musteri_teyit(p_alarm_id INT, p_kullanici_id INT, p_onay BOOLEAN)
 LANGUAGE plpgsql AS $$
 DECLARE
-    v_islem RECORD;
+    v_islem_id BIGINT;
 BEGIN
-    SELECT i.* INTO v_islem
+    SELECT a.islem_id INTO v_islem_id
     FROM alarm a
     JOIN islem i ON i.id = a.islem_id
     JOIN kart  k ON k.id = i.kart_id
@@ -651,22 +762,21 @@ BEGIN
         UPDATE alarm SET musteri_teyit = FALSE, durum = 'FRAUD',
                karar_veren_id = p_kullanici_id, karar_tarihi = NOW()
         WHERE id = p_alarm_id;
-        UPDATE kart  SET durum = 'BLOKE'     WHERE id = v_islem.kart_id;
-        UPDATE islem SET durum = 'REDDEDILDI' WHERE id = v_islem.id;
-        UPDATE hesap SET bakiye = bakiye + v_islem.tutar
-        WHERE id = (SELECT hesap_id FROM kart WHERE id = v_islem.kart_id);
+        PERFORM fn_fraud_sonucu_uygula(v_islem_id);
     END IF;
 END;
 $$;
 
--- 4.3 Bloke kartı yeniden aktif etme (yalnızca admin)
+-- 4.3 sp_kart_aktif_et
+--  Ne zaman: Admin → Kartlar ekranında BLOKE kart için "Aktif et".
+--  Ne yapar: yalnızca BLOKE kartı AKTIF yapar (denetim log'a admin olarak düşer).
+--  Neden:    bloke kaldırma yetkili ve kontrollü bir işlem olmalı.
 CREATE PROCEDURE sp_kart_aktif_et(p_kart_id INT, p_admin_id INT)
 LANGUAGE plpgsql AS $$
 DECLARE
     v_durum VARCHAR;
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM kullanici k JOIN rol r ON r.id = k.rol_id
-                   WHERE k.id = p_admin_id AND r.ad = 'ADMIN') THEN
+    IF NOT fn_rol_var_mi(p_admin_id, ARRAY['ADMIN']) THEN
         RAISE EXCEPTION 'Bu işlem için admin yetkisi gerekli';
     END IF;
 
