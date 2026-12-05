@@ -1,8 +1,8 @@
 # İster Kontrolü — BMT-311 Fraud Tespit Sistemi
 
 Her ister için: nasıl sağlandığı ve kanıtı (dosya / ekran / test adı).
-Testler: `src/test/java/com/fraud/detector/RegresyonSenaryoTest.java` (26 test) ve diğer 4 test sınıfı;
-`scripts/demo-reset.sh` sonrası `mvn test` → 35 test, 0 hata.
+Testler: `src/test/java/com/fraud/detector/RegresyonSenaryoTest.java` (27 test) ve diğer 4 test sınıfı;
+`scripts/demo-reset.sh` sonrası `mvn test` → 36 test, 0 hata.
 
 ## Özet tablo
 
@@ -38,7 +38,7 @@ Ek: Kart için ekleme ve durum değiştirme (AKTIF/BLOKE/IPTAL) ekranı var (`/a
 | `sp_kart_aktif_et` | Yalnızca ADMIN, yalnızca BLOKE kartı AKTIF yapar | Admin → Kartlar → BLOKE kartı AKTIF'e çevir | `KartRepository.aktifEt` |
 | `sp_profil_yeniden_egit` | Hesabın harcama modelini onaylı işlemlerden sıfırdan eğitir | Admin → Model → "Yeniden eğit" (ayrıca kurulumda) | `ProfilRepository.yenidenEgit` |
 
-Testler: `musteriTeyidi_*`, `analistKarari_*`, `kapaliAlarmKarariDegistirilemez`, `kartAktifEt_*`, `profil_yenidenEgitimBitenAylariOgrenir`.
+Testler: `musteriTeyidi_*` (NULL cevap dahil), `analistKarari_*`, `kapaliAlarmKarariDegistirilemez`, `kartAktifEt_*`, `profil_yenidenEgitimBitenAylariOgrenir`.
 
 ## 6) Trigger'lar (10)
 
@@ -55,8 +55,13 @@ Testler: `musteriTeyidi_*`, `analistKarari_*`, `kapaliAlarmKarariDegistirilemez`
 | `trg_kart_iptal_kilit` | `kart` BEFORE UPDATE | IPTAL kartın durumu değiştirilemez | `iptalKartinDurumuDegistirilemez` |
 | `trg_hesap_profil_ac` | `hesap` AFTER INSERT | Yeni hesaba boş harcama profili açar | Admin → yeni MUSTERI ekleme (hesap otomatik açılır) |
 
-Aktif kullanıcı mekanizması: Java her yazmadan önce `set_config('app.kullanici_id', ?, true)` çağırır
-(`common/AktifKullaniciBildirici.java`); procedure'ler de kendi içinde set eder.
+Aktif kullanıcı mekanizması (`app.kullanici_id`):
+- **Java tarafı** her yazma işleminden önce `set_config('app.kullanici_id', ?, true)` çağırır
+  (`common/AktifKullaniciBildirici.java`, repository'lerdeki `aktifKullanici.ayarla(...)`).
+- **Kendi içinde `set_config` çağıran procedure'ler:** `sp_alarm_karar` (analist id),
+  `sp_musteri_teyit` (müşteri id), `sp_kart_aktif_et` (admin id). Java bunlar için ayrıca set etmez.
+- **`sp_profil_yeniden_egit` `set_config` çağırmaz;** değeri Java verir
+  (`ProfilRepository.yenidenEgit` → `aktifKullanici.ayarla`, sonra `CALL`).
 
 ## 7) Normalizasyon
 
@@ -93,22 +98,36 @@ Yanlış rolle URL'e gidilirse Spring Security 403 döner. Şifreler 1234.
 | Denetim log (tablo filtresi, sayfalama) | Kim neyi ne zaman değiştirdi (JSON eski/yeni) | Admin → Denetim Log |
 | Model özeti (hesap + profil JOIN) | EWMA ortalama, varyans, eğitilen ay | Admin → Model |
 
-## Uçtan uca doğrulama (bu sürüm)
+## Uçtan uca doğrulama (tekrar üretilebilir)
 
-`scripts/demo-reset.sh` sonrası `docs/DEMO.md`'deki 11 adım arayüzün HTTP istekleriyle (giriş + CSRF)
-oynatıldı; 23 kontrolün 21'i beklendiği gibi. Beklentiden sapan iki nokta aşağıda (ikisi de kod
-değişikliğinden değil; aynı sıra eski şemada da aynı sonucu veriyor).
+Uygulama çalışırken ve veri temizken (`scripts/demo-reset.sh` → uygulamayı başlat):
+
+| Komut | Ne kontrol eder | Bu sürümdeki sonuç |
+|---|---|---|
+| `scripts/demo-e2e.sh` | `docs/DEMO.md`'deki 11 adımı HTTP istekleriyle (giriş + CSRF) oynatır; her adımda DEMO.md'de yazan mesajı/sayıyı ekranda arar | 28 kontrolün 28'i geçti |
+| `ALARM_ID=1 scripts/sayfa-kontrol.sh` | 3 rolün 32 sayfası + 3 anonim adres: HTTP 200, giriş/hata sayfasına düşmeme, ortak menü ve CSS, sayfada dış kaynak olmaması | 35 kontrolün 35'i geçti |
+| `grep -rnE '(src\|href)="https?://' src/main/resources/templates; grep -rnE 'https?://\|@import\|@font-face' src/main/resources/static/css` | Şablonlarda ve CSS'te internetten yüklenen hiçbir şey yok | 0 satır |
+
+`demo-e2e.sh` veriyi değiştirir; sunumdan önce `scripts/demo-reset.sh` tekrar çalıştırılmalı.
+
+**Önceki sürümde geçmeyen 2 kontrol (23 kontrolün 2'si) ve çözümü:**
+1. *2. adım puanı* — DEMO.md 75 yazıyordu, ekranda **105** çıktı. Sebep HIZ kuralı: simülatör Ankara işlemini
+   tam 10 dakika öncesine, İzmir işlemini şimdiye yazar; 1. adımın 35 TL'si de son 10 dakikada olduğu için
+   3 işlem ≥ eşik 3 → *Kısa sürede çok işlem* +30. Bu davranış kod değişikliğinden değildir (eski şemada aynı
+   sırayla 105 ölçüldü). DEMO.md, adımlar yazılı sırayla oynandığında çıkan 105'e ve kural kırılımına göre
+   düzeltildi; 1. adımın işyeri de (Kızılay Market — Ankara) sabitlendi.
+2. *3. adım rozet sayısı* — DEMO.md "(1)" yazıyordu, bir denemede **2** çıktı (ek TEMPO bütçe bildirimi).
+   Seed tutarları `random()` ile üretildiği için TEMPO bildirimi bazı sıfırlamalarda oluşur, bazılarında
+   oluşmaz. DEMO.md artık "genelde 1, TEMPO düşerse 2" diyor; kontrol 1 veya 2'yi kabul ediyor.
 
 ## Zayıf kalan / dikkat edilecek noktalar
 
-1. **DEMO.md 2. adım puanı:** 1. adım (Ayşe'nin 35 TL'si) hemen ardından 2. adım yapılırsa, simülatörün
-   iki işlemiyle birlikte son 10 dakikada 3 işlem olur ve HIZ kuralı da tetiklenir: puan **75 değil 105**
-   (İmkânsız seyahat +60, Hız +30, Yeni işyeri +15). 1. ve 2. adım arasında 10 dakika yoksa 105 beklenmeli.
-2. **DEMO.md 3. adım rozet sayısı:** Seed veride tutarlar `random()` ile üretildiği için, ayın 5'inden
-   sonra Ayşe'ye ayrıca bir TEMPO bildirimi düşebilir; rozet **1 yerine 2** görünebilir.
+1. **Seed verisi rastgele:** `random()` tutarları yüzünden 3. adımdaki rozet sayısı (1/2) ve rapordaki alarm
+   oranı sıfırlamadan sıfırlamaya değişebilir.
+2. **HIZ kuralı sunum temposuna bağlı:** 1. ve 2. adım arasında 10 dakikadan fazla geçerse 2. adımın puanı 75 olur.
 3. **Testler geliştirme veritabanında çalışır:** ayrı test veritabanı yok; her test rollback edilir ama
    temiz demo verisi bekler. Önce `scripts/demo-reset.sh`.
 4. **Seed şifreler düz metin** (`{noop}1234`); arayüzden eklenen/güncellenen şifreler BCrypt ile saklanır.
 5. **İşyeri için mantıksal silme yok:** işlemi olan işyeri silinemez (anlaşılır hata mesajı ile).
-6. **İnternetsiz çalışma:** tüm CSS/JS yerelde (`static/`), sayfalarda dış bağlantı olmadığı otomatik
-   kontrol edildi; Wi-Fi kapalıyken son bir deneme sunumdan önce elle yapılmalı.
+6. **İnternetsiz çalışma:** yukarıdaki grep ve `sayfa-kontrol.sh` dış kaynak olmadığını gösterir; Wi-Fi
+   kapalıyken son bir deneme sunumdan önce elle yapılmalı.

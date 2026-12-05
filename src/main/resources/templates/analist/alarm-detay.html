@@ -62,11 +62,11 @@
 
 <section class="karar-form" th:if="${alarm.durum() == 'BEKLIYOR'}">
     <h3>Karar</h3>
-    <form method="post" th:action="@{/analist/alarmlar/{id}/karar(id=${alarm.id()})}" style="display:inline">
+    <form class="satir-form" method="post" th:action="@{/analist/alarmlar/{id}/karar(id=${alarm.id()})}">
         <input type="hidden" name="karar" value="FRAUD">
         <button class="fraud" type="submit">FRAUD — kartı blokla</button>
     </form>
-    <form method="post" th:action="@{/analist/alarmlar/{id}/karar(id=${alarm.id()})}" style="display:inline">
+    <form class="satir-form" method="post" th:action="@{/analist/alarmlar/{id}/karar(id=${alarm.id()})}">
         <input type="hidden" name="karar" value="TEMIZ">
         <button class="temiz" type="submit">TEMIZ — işlem geçerli</button>
     </form>

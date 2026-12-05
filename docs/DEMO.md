@@ -23,19 +23,30 @@ yapabilirsiniz. Tüm şifreler **1234**.
 ## 1) Müşteri — normal işlem (Ayşe)
 
 - Giriş: **ayse@demo.com**
-- **Harcama Yap** → Kart •••• 1111, herhangi bir işyeri, tutar **35**, "Harcama Yap"
+- **Harcama Yap** → Kart •••• 1111, işyeri **Kızılay Market — Ankara**, tutar **35**, "Harcama Yap"
+  (Ankara'daki bir işyeri seçin: İzmir'deki bir işyeri seçilirse 2. adımdaki puan değişir.)
 - Beklenen: **"İşlem onaylandı."** — risk puanı gösterilmez.
 
 ## 2) Admin — İmkânsız Seyahat simülasyonu (Ayşe'nin kartına)
 
 - Giriş: **admin@demo.com**
 - **İşlem Simülatörü** → "İmkânsız Seyahat" kutusunda kart olarak **Ayşe Yılmaz •••• 1111**'i seç → "İmkânsız Seyahat"
-- Beklenen: *"İşlem eklendi. Risk puanı: 75. Tetiklenen kurallar: İmkânsız seyahat (+60), İlk kez kullanılan işyeri (+15). Alarm açıldı."*
+- Beklenen: *"İşlem eklendi (id=…). Risk puanı: 105. Tetiklenen kurallar: İmkânsız seyahat (+60), Kısa sürede çok işlem (+30), İlk kez kullanılan işyeri (+15). Alarm açıldı."*
+- Neden bu kurallar? Simülatör Ayşe'nin kartına iki işlem yazar: Ankara'da (Kızılay Market) **10 dakika önce** 80 TL ve
+  İzmir'de (Alsancak Elektronik) **şimdi** 90 TL. İzmir işlemi için:
+  - **İmkânsız seyahat (+60):** kartın bir önceki işlemi Ankara'da (1. adımdaki 35 TL) — 520 km'yi dakikalar içinde gitmek imkânsız.
+  - **İlk kez kullanılan işyeri (+15):** Ayşe Alsancak Elektronik'te daha önce hiç alışveriş yapmamış.
+  - **Kısa sürede çok işlem (+30):** HIZ kuralı son 10 dakikadaki işlemleri (sınırlar dahil) sayar: 1. adımın 35 TL'si +
+    simülatörün 80 TL'si + 90 TL = **3 işlem** ≥ eşik 3. Bu kural **adım sırasına bağlıdır**: 1. adımla 2. adım arasında
+    10 dakikadan fazla geçerse yalnızca 2 işlem kalır, HIZ tetiklenmez ve puan **75** olur.
+  - Ortalamanın üzerinde tutar tetiklenmez (90 TL, Ayşe'nin ortalamasının 5 katından küçük).
 
 ## 3) Müşteri — bildirim + "Ben yapmadım" (Ayşe)
 
 - Ayşe'nin sekmesine dön, sayfayı yenile
-- Ana sayfada **Bildirimlerim (1)** rozetini göster
+- Ana sayfada **Bildirimlerim** rozetini göster (okunmamış bildirim sayısı; içinde "… işlemi siz mi yaptınız?" teyit bildirimi var).
+  Rozet genelde **1**'dir; seed verideki tutarlar rastgele üretildiği için ayın 5'inden sonra ek bir bütçe (TEMPO)
+  bildirimi düşerse **2** görünebilir.
 - **Bekleyen Onay** → işlemi gör → **"Ben yapmadım"** → onayı geçir
 - Beklenen: *"Kartınız bloke edildi, tutar hesabınıza iade edildi."*
 
@@ -48,13 +59,14 @@ yapabilirsiniz. Tüm şifreler **1234**.
 ## 5) Admin — ikinci bir alarm (Can'ın kartına)
 
 - Admin sekmesinde **İşlem Simülatörü** → "İmkânsız Seyahat" kutusunda kart olarak **Can Öztürk •••• 4444**'ü seç → "İmkânsız Seyahat"
-- Beklenen: Alarm açıldı mesajı.
+- Beklenen: *"İşlem eklendi (id=…). Risk puanı: 75. Tetiklenen kurallar: İmkânsız seyahat (+60), İlk kez kullanılan işyeri (+15). Alarm açıldı."*
+  (Can'ın kartında son 10 dakikada yalnızca simülatörün 2 işlemi var; HIZ tetiklenmez.)
 
 ## 6) Analist — alarmı inceler ve FRAUD der
 
 - Giriş: **analist@demo.com**
 - **Alarmlar** → BEKLIYOR filtreli listede Can Öztürk'ü bul → satıra tıkla
-- Detay sayfasında göster: **Kural Kırılımı** (İmkânsız seyahat, Yeni işyeri), **Müşterinin Son İşlemleri**, ve **Uyarı: cihaz paylaşan bağlı hesaplar** kutusu (Elif Şahin, Mehmet Kaya)
+- Detay sayfasında göster: **Kural Kırılımı** (İmkânsız seyahat 60, İlk kez kullanılan işyeri 15; toplam 75), **Müşterinin Son İşlemleri**, ve **Uyarı: cihaz paylaşan bağlı hesaplar** kutusu (Elif Şahin, Mehmet Kaya)
 - **"FRAUD — kartı blokla"** butonuna bas
 - Beklenen: *"Karar kaydedildi: FRAUD"*, Can'ın kartı artık BLOKE, parası iade edildi.
 
@@ -72,7 +84,8 @@ yapabilirsiniz. Tüm şifreler **1234**.
 ## 9) Rapor
 
 - Analist (veya admin) sekmesinde **Raporlar**
-- Şehir/kategori tablosunu ve altındaki bar grafiği göster.
+- Üstteki bar grafiği ve altındaki şehir/kategori tablosunu göster. İki alarm da İzmir'deki Alsancak Elektronik'te
+  olduğu için **İzmir / Elektronik** satırı en üstte: Alarm Sayısı **2**, Fraud Sayısı **2**.
 
 ## 10) Fraud Halkası
 

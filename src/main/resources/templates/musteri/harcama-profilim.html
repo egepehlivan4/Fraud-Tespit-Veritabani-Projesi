@@ -37,6 +37,9 @@
 <script th:if="${!hesaplar.isEmpty()}" th:src="@{/js/chart.umd.min.js}"></script>
 <script th:if="${!hesaplar.isEmpty()}" th:inline="javascript">
 /*<![CDATA[*/
+// Renkler ortak CSS'teki değişkenlerden okunur (static/css/app.css :root)
+var css = getComputedStyle(document.documentElement);
+function renk(ad) { return css.getPropertyValue(ad).trim(); }
 var etiketler = /*[[${etiketler}]]*/ [];
 var gercek = /*[[${gercekDizi}]]*/ [];
 var beklenen = /*[[${beklenenDizi}]]*/ [];
@@ -52,18 +55,18 @@ new Chart(document.getElementById('grafik'), {
             {
                 label: 'Gerçek',
                 data: gercek,
-                borderColor: '#0f1b2d',
-                backgroundColor: '#0f1b2d',
+                borderColor: renk('--lacivert'),
+                backgroundColor: renk('--lacivert'),
                 segment: {
                     borderDash: ctx => (devamEdiyor && ctx.p1DataIndex === sonIndex) ? [6, 6] : undefined
                 },
                 pointRadius: ctx => (devamEdiyor && ctx.dataIndex === sonIndex) ? 6 : 3,
-                pointBackgroundColor: ctx => (devamEdiyor && ctx.dataIndex === sonIndex) ? '#fff' : '#0f1b2d',
-                pointBorderColor: '#0f1b2d',
+                pointBackgroundColor: ctx => (devamEdiyor && ctx.dataIndex === sonIndex) ? renk('--kart') : renk('--lacivert'),
+                pointBorderColor: renk('--lacivert'),
                 pointBorderWidth: 2
             },
-            { label: 'Beklenen', data: beklenen, borderColor: '#1f7a5a', borderDash: [4, 4] },
-            { label: 'Üst Sınır', data: ustSinir, borderColor: '#a4262c', borderDash: [2, 2] }
+            { label: 'Beklenen', data: beklenen, borderColor: renk('--zumrut'), borderDash: [4, 4] },
+            { label: 'Üst Sınır', data: ustSinir, borderColor: renk('--kirmizi'), borderDash: [2, 2] }
         ]
     },
     options: {
