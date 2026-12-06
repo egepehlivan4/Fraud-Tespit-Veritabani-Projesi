@@ -23,7 +23,7 @@ Testler: `src/test/java/com/fraud/detector/RegresyonSenaryoTest.java` (27 test) 
 
 | Nesne | Ekle | Listele | Güncelle | Sil | Silme davranışı |
 |---|---|---|---|---|---|
-| Kullanıcı | Admin → Kullanıcılar → "+ Yeni kullanıcı" (`/admin/kullanicilar/yeni`) | `/admin/kullanicilar` (rol ve aktif/pasif filtresi) | "Düzenle" (`/admin/kullanicilar/{id}/duzenle`) | "Sil" | **Önce gerçek silme** (`DELETE`); kullanıcının işlem/alarm geçmişi varsa FK hatası alınır ve **mantıksal silmeye** (`aktif = false`) düşülür. Kendi hesabını silemez. (`KullaniciService.sil`) |
+| Kullanıcı | Admin → Kullanıcılar → "Yeni kullanıcı" (`/admin/kullanicilar/yeni`) | `/admin/kullanicilar` (rol ve aktif/pasif filtresi) | "Düzenle" (`/admin/kullanicilar/{id}/duzenle`) | "Sil" | **Önce gerçek silme** (`DELETE`); kullanıcının işlem/alarm geçmişi varsa FK hatası alınır ve **mantıksal silmeye** (`aktif = false`) düşülür. Kendi hesabını silemez. (`KullaniciService.sil`) |
 | İşyeri | `/admin/isyeriler/yeni` | `/admin/isyeriler` | `/admin/isyeriler/{id}/duzenle` | "Sil" | **Yalnızca gerçek silme.** İşlemi olan işyeri FK (23503) nedeniyle silinmez; kullanıcıya "Bu kayıt başka bir tabloda kullanıldığı için silinemiyor…" mesajı gösterilir. (`IsyeriService.sil`, `VeriHatasiCozumleyici`) |
 | Kural | `/admin/kurallar/yeni` | `/admin/kurallar` | `/admin/kurallar/{id}/duzenle` (+ alarm eşiği formu) | "Sil" | **Önce gerçek silme**; kuralın `kural_ihlal` kaydı varsa **mantıksal silme** (`aktif = false`, kural artık puan vermez). (`KuralService.sil`) |
 
@@ -78,9 +78,9 @@ Aktif kullanıcı mekanizması (`app.kullanici_id`):
 
 | Rol | Demo kullanıcı | Görebildiği ekranlar |
 |---|---|---|
-| MUSTERI | ayse@demo.com, mehmet@demo.com, … | Kartlarım, Harcama Yap, İşlemlerim, Harcama Profilim, Bekleyen Onay, Bildirimler, Ayarlar |
-| ANALIST | analist@demo.com | Alarmlar, Alarm detay/karar, Raporlar, Fraud Halkası |
-| ADMIN | admin@demo.com | Kullanıcı/İşyeri/Kart/Kural yönetimi, Simülatör, Model, Denetim Log + analist ekranları |
+| MUSTERI | ayse@demo.com, mehmet@demo.com, … | Ana sayfa, Kartlarım, Harcama Yap, İşlem Geçmişim, Harcama Profilim, Bekleyen Onay, Bildirimlerim, Ayarlarım |
+| ANALIST | analist@demo.com | Ana sayfa, Alarmlar (+ alarm detayı ve karar), Raporlar, Fraud Halkası |
+| ADMIN | admin@demo.com | Ana sayfa; Yönetim: Kullanıcılar, İşyerleri, Kartlar, Kurallar, İşlem Simülatörü, Model, Denetim Log; Analiz: Alarmlar, Raporlar, Fraud Halkası |
 
 Yanlış rolle URL'e gidilirse Spring Security 403 döner. Şifreler 1234.
 
@@ -94,7 +94,7 @@ Yanlış rolle URL'e gidilirse Spring Security 403 döner. Şifreler 1234.
 | `fn_harcama_grafik(hesap_id)` | Aylık gerçek / beklenen / üst sınır | Müşteri → Harcama Profilim (grafik) |
 | `fn_ust_sinir(hesap_id)` | Kişisel aylık harcama sınırı | Müşteri → Harcama Profilim |
 | Alarm listesi (çoklu JOIN, durum filtresi) | Bekleyenler üstte, puana göre | Analist → Alarmlar |
-| İşlem geçmişi (kart + tarih filtresi, sayfalama) | Müşterinin işlemleri | Müşteri → İşlemlerim |
+| İşlem geçmişi (kart + tarih filtresi, sayfalama) | Müşterinin işlemleri | Müşteri → İşlem Geçmişim |
 | Denetim log (tablo filtresi, sayfalama) | Kim neyi ne zaman değiştirdi (JSON eski/yeni) | Admin → Denetim Log |
 | Model özeti (hesap + profil JOIN) | EWMA ortalama, varyans, eğitilen ay | Admin → Model |
 
