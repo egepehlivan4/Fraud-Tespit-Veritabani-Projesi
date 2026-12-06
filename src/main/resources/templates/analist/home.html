@@ -7,7 +7,7 @@
 <div class="sayfa-baslik">
     <div>
         <h1>Ana sayfa</h1>
-        <p>Hoşgeldin, <span th:text="${adSoyad}"></span>.</p>
+        <p>Hoş geldin, <span th:text="${adSoyad}"></span>.</p>
     </div>
     <div class="aksiyon"><a class="dugme birincil" th:href="@{/analist/alarmlar(durum='BEKLIYOR')}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg>Bekleyen alarmlar</a></div>
 </div>
