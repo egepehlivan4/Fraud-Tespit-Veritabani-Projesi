@@ -10,10 +10,20 @@
              src: url('fonts/Inter-Medium.woff2') format('woff2'); }
 @font-face { font-family: 'Inter'; font-weight: 600; font-style: normal; font-display: swap;
              src: url('fonts/Inter-SemiBold.woff2') format('woff2'); }
+/* IBAN, kart ve JSON için yerel monospace: JetBrains Mono 400 (OFL), iki alt küme (Türkçe harfler latin-ext'te) */
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; font-style: normal; font-display: swap;
+             src: url('fonts/JetBrainsMono-Latin.woff2') format('woff2');
+             unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+                            U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; font-style: normal; font-display: swap;
+             src: url('fonts/JetBrainsMono-LatinExt.woff2') format('woff2');
+             unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+                            U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
+                            U+2C60-2C7F, U+A720-A7FF; }
 
 :root {
     --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
 
     /* gri skala */
     --g-0: #ffffff;
@@ -75,7 +85,8 @@ p { margin: 0 0 var(--b3); }
 a { color: var(--vurgu); text-decoration: none; }
 a:hover { text-decoration: underline; }
 
-code, .mono { font-family: var(--mono); font-size: 13px; }
+code, .mono { font-family: var(--mono); font-size: var(--y12); }
+strong, b { font-weight: 600; }
 .mono { letter-spacing: 0; white-space: nowrap; }
 .soluk { color: var(--g-500); }
 .kucuk { font-size: var(--y12); line-height: 16px; }
@@ -129,7 +140,7 @@ body:has(> .yan) {
     background: var(--vurgu);
     color: var(--g-0);
 }
-.marka-isaret .ikon { width: 13px; height: 13px; vertical-align: 0; }
+.marka-isaret .ikon { width: 12px; height: 12px; vertical-align: 0; }
 
 .menu { display: flex; flex-direction: column; gap: 2px; }
 .menu-grup {
@@ -198,6 +209,7 @@ body:has(> .yan) {
 }
 .sayfa-baslik p { margin: var(--b1) 0 0; color: var(--g-500); max-width: 640px; }
 .sayfa-baslik .aksiyon { display: flex; gap: var(--b2); flex: none; }
+.sayfa-baslik .aksiyon form { margin: 0; }
 
 .bolum { margin-top: var(--b8); }
 section > h2 { margin-bottom: var(--b3); }
@@ -209,7 +221,7 @@ button, .dugme {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: var(--b2);
     height: 32px;
     padding: 0 var(--b3);
     font: inherit;
@@ -244,7 +256,7 @@ input[type=date], input[type=time], select, textarea {
     display: block;
     width: 100%;
     height: 36px;
-    margin-top: 6px;
+    margin-top: var(--b2);
     padding: 0 var(--b3);
     font: inherit;
     font-weight: 400;
@@ -261,8 +273,8 @@ input:focus, select:focus, textarea:focus {
 input[readonly] { background: var(--g-50); color: var(--g-500); }
 input.gecersiz, select.gecersiz { border-color: var(--kirmizi); }
 
-.ipucu { display: block; margin-top: 6px; font-size: var(--y12); line-height: 16px; font-weight: 400; color: var(--g-500); }
-.alan-hata { display: block; margin-top: 6px; font-size: var(--y12); line-height: 16px; font-weight: 400; color: var(--kirmizi); }
+.ipucu { display: block; margin-top: var(--b1); font-size: var(--y12); line-height: 16px; font-weight: 400; color: var(--g-500); }
+.alan-hata { display: block; margin-top: var(--b1); font-size: var(--y12); line-height: 16px; font-weight: 400; color: var(--kirmizi); }
 
 .form label.secim, label.secim {
     display: flex;
@@ -324,13 +336,16 @@ th {
     white-space: nowrap;
 }
 td {
-    padding: 10px var(--b3);
+    padding: var(--b3);
     border-bottom: 1px solid var(--g-100);
     vertical-align: middle;
 }
 th:first-child, td:first-child { padding-left: 0; }
 th:last-child, td:last-child { padding-right: 0; }
 tr:hover > td { background: var(--g-25); }
+/* satırın tamamı tıklanabilir (js/arayuz.js data-href'e gider; ilk hücredeki bağlantı klavye için kalır) */
+tr[data-href] { cursor: pointer; }
+tr[data-href]:hover > td { background: var(--g-50); }
 th.sayi, td.sayi { text-align: right; }
 td.eylem { text-align: right; white-space: nowrap; }
 td.tarih { white-space: nowrap; }
@@ -350,7 +365,7 @@ td a { font-weight: 500; }
 table.ozellik { max-width: 640px; }
 table.ozellik th {
     width: 200px;
-    padding: 10px var(--b3) 10px 0;
+    padding: var(--b3) var(--b3) var(--b3) 0;
     font-size: var(--y14);
     line-height: 20px;
     font-weight: 400;
@@ -379,7 +394,7 @@ td.json {
 /* ---------- durum rozetleri: küçük, düşük doygunluk ---------- */
 .rozet {
     display: inline-block;
-    padding: 0 6px;
+    padding: 0 var(--b2);
     border-radius: var(--r-k);
     font-size: var(--y12);
     line-height: 20px;
@@ -412,14 +427,16 @@ td.json {
 .liste .ikon { color: var(--g-500); }
 .liste strong { font-weight: 500; }
 .liste span.soluk { margin-left: auto; text-align: right; }
+.adimlar { max-width: 640px; margin: 0; padding-left: var(--b5); color: var(--g-700); }
+.adimlar li { margin-bottom: var(--b2); }
 .badge {
     display: inline-block;
     min-width: 20px;
-    margin-left: 6px;
-    padding: 0 6px;
-    border-radius: 10px;
-    background: var(--vurgu);
-    color: var(--g-0);
+    margin-left: var(--b2);
+    padding: 0 var(--b1);
+    border-radius: var(--r-k);
+    background: var(--vurgu-zemin);
+    color: var(--vurgu);
     font-size: var(--y12);
     line-height: 18px;
     font-weight: 500;
@@ -438,7 +455,7 @@ td.json {
     border-top: 1px solid var(--g-100);
 }
 .senaryo:first-child { border-top: 0; }
-.senaryo p { margin: 2px 0 0; color: var(--g-500); font-size: var(--y12); line-height: 16px; }
+.senaryo p { margin: var(--b1) 0 0; color: var(--g-500); font-size: var(--y12); line-height: 16px; }
 .senaryo select { margin: 0; height: 32px; }
 .senaryo button { width: 100%; }
 

@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Kart Yönetimi')}"></head>
+<head th:replace="~{fragments/layout :: head('Kartlar')}"></head>
 <body>
 <aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
 <div class="sayfa-baslik">
     <div>
-        <h1>Kart Yönetimi</h1>
+        <h1>Kartlar</h1>
         <p>Kart tanımlayın ve durumunu değiştirin. İptal edilen kart tekrar açılamaz.</p>
     </div>
     <div class="aksiyon"><a class="dugme birincil" th:href="@{/admin/kartlar/yeni}"><svg th:replace="~{fragments/layout :: ikon('plus')}"></svg>Yeni kart</a></div>

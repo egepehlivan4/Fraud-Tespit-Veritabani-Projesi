@@ -10,28 +10,68 @@
     });
     if (enIyi) { enIyi.classList.add('aktif'); }
 
-    // 2) Form doğrulama hatası: tarayıcı balonu yerine alanın altında küçük kırmızı metin.
+    // 2) Tıklanabilir satır: <tr data-href="..."> satırın herhangi bir yerine tıklayınca o adrese gider.
+    //    Satırdaki bağlantı/buton/form kendi işini yapar; metin seçerken gezinmez.
+    //    Klavye kullanıcıları için ilk hücredeki normal bağlantı yerinde kalır.
+    document.querySelectorAll('tr[data-href]').forEach(function (tr) {
+        tr.addEventListener('click', function (e) {
+            if (e.target.closest('a, button, input, select, textarea, form')) { return; }
+            if (window.getSelection && String(window.getSelection())) { return; }
+            if (e.metaKey || e.ctrlKey) { window.open(tr.dataset.href, '_blank'); return; }
+            location.href = tr.dataset.href;
+        });
+    });
+
+    // 3) Form doğrulama hatası: tarayıcı balonu yerine alanın altında küçük kırmızı metin.
+    //    Hata metni aria-describedby ile alana bağlanır (ekran okuyucu okur), alan aria-invalid olur
+    //    ve gönderim denemesinde hatalı İLK alana odak gider.
+    var sayac = 0;
+    // Mesaj tarayıcının dilinden bağımsız Türkçe; hangi kuralın bozulduğu ValidityState'ten okunur.
+    function turkceMesaj(alan) {
+        var v = alan.validity;
+        if (v.valueMissing) { return alan.tagName === 'SELECT' ? 'Bir seçim yapın.' : 'Bu alan zorunlu.'; }
+        if (v.typeMismatch) { return alan.type === 'email' ? 'Geçerli bir e-posta adresi girin.' : 'Geçerli bir değer girin.'; }
+        if (v.badInput) { return 'Geçerli bir sayı girin.'; }
+        if (v.patternMismatch) { return alan.title ? alan.title : 'Biçim uygun değil.'; }
+        if (v.tooShort) { return 'En az ' + alan.minLength + ' karakter girin.'; }
+        if (v.tooLong) { return 'En fazla ' + alan.maxLength + ' karakter girin.'; }
+        if (v.rangeUnderflow) { return 'En az ' + alan.min + ' olmalı.'; }
+        if (v.rangeOverflow) { return 'En fazla ' + alan.max + ' olmalı.'; }
+        if (v.stepMismatch) { return 'Geçersiz değer (adım: ' + (alan.step || 1) + ').'; }
+        return alan.validationMessage;
+    }
     function hataYaz(alan) {
         var etiket = alan.closest('label') || alan.parentElement;
         var mevcut = etiket.querySelector('.alan-hata');
         if (!mevcut) {
             mevcut = document.createElement('span');
             mevcut.className = 'alan-hata';
+            mevcut.id = 'alan-hata-' + (++sayac);
             etiket.appendChild(mevcut);
         }
-        mevcut.textContent = alan.validationMessage;
+        mevcut.textContent = turkceMesaj(alan);
         alan.classList.add('gecersiz');
+        alan.setAttribute('aria-invalid', 'true');
+        alan.setAttribute('aria-describedby', mevcut.id);
     }
     function hataSil(alan) {
         var etiket = alan.closest('label') || alan.parentElement;
         var mevcut = etiket.querySelector('.alan-hata');
         if (mevcut) { mevcut.remove(); }
         alan.classList.remove('gecersiz');
+        alan.removeAttribute('aria-invalid');
+        alan.removeAttribute('aria-describedby');
     }
     document.querySelectorAll('form').forEach(function (form) {
+        var odaklandi = false;   // bir gönderim denemesinde yalnız ilk hatalı alana odak
         form.addEventListener('invalid', function (e) {
-            e.preventDefault();
+            e.preventDefault();          // tarayıcı balonu çıkmasın
             hataYaz(e.target);
+            if (!odaklandi) {
+                odaklandi = true;
+                e.target.focus();
+                setTimeout(function () { odaklandi = false; }, 0);   // sonraki denemede yeniden
+            }
         }, true);
         form.addEventListener('input', function (e) {
             if (e.target.checkValidity && e.target.checkValidity()) { hataSil(e.target); }
