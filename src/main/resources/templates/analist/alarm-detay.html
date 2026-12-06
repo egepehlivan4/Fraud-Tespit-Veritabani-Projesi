@@ -8,8 +8,21 @@
 <div class="sayfa-baslik">
     <div>
         <h1><span th:text="'Alarm #' + ${alarm.id()}"></span></h1>
+        <p th:text="|${alarm.sahip()} · ${alarm.isyeriAdi()} · ${#numbers.formatDecimal(alarm.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></p>
+    </div>
+    <!-- Karar yalnız bekleyen alarmda, sayfanın ana aksiyonu olarak sağ üstte. Formlar (adres, alan adı) aynı. -->
+    <div class="aksiyon karar-form" th:if="${alarm.durum() == 'BEKLIYOR'}">
+        <form method="post" th:action="@{/analist/alarmlar/{id}/karar(id=${alarm.id()})}">
+            <input type="hidden" name="karar" value="TEMIZ">
+            <button class="temiz" type="submit">TEMIZ — işlem geçerli</button>
+        </form>
+        <form method="post" th:action="@{/analist/alarmlar/{id}/karar(id=${alarm.id()})}">
+            <input type="hidden" name="karar" value="FRAUD">
+            <button class="fraud tehlike" type="submit" title="Kartı bloke eder, işlemi reddeder ve tutarı hesaba iade eder.">FRAUD — kartı blokla</button>
+        </form>
     </div>
 </div>
+<p class="soluk kucuk" th:if="${alarm.durum() == 'BEKLIYOR'}">FRAUD kararı kartı bloke eder, işlemi reddeder ve tutarı hesaba iade eder.</p>
 
 <div th:replace="~{fragments/layout :: flash}"></div>
 
@@ -17,7 +30,7 @@
     <tr><th>Tarih</th><td th:text="${#temporals.format(alarm.tarih(), 'dd MMM yyyy, HH:mm')}"></td></tr>
     <tr><th>Müşteri</th><td th:text="${alarm.sahip()}"></td></tr>
     <tr><th>İşyeri</th><td th:text="${alarm.isyeriAdi()}"></td></tr>
-    <tr><th>Kart</th><td class="mono" th:text="'•••• •••• •••• ' + ${alarm.kartSon4()}"></td></tr>
+    <tr><th>Kart</th><td class="mono" th:text="'•••• ' + ${alarm.kartSon4()}"></td></tr>
     <tr><th>Tutar</th><td th:text="|${#numbers.formatDecimal(alarm.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td></tr>
     <tr><th>Toplam risk puanı</th><td th:text="${alarm.toplamPuan()}"></td></tr>
     <tr><th>Durum</th><td><span class="rozet" th:classappend="${'rozet-' + alarm.durum()}" th:text="${alarm.durum()}"></span></td></tr>
@@ -25,21 +38,6 @@
         <td th:text="${alarm.musteriTeyit() == null ? 'Cevap yok' : (alarm.musteriTeyit() ? 'Onayladı' : 'Reddetti')}"></td>
     </tr>
 </table>
-
-<section class="bolum karar-form" th:if="${alarm.durum() == 'BEKLIYOR'}">
-    <h2>Karar</h2>
-    <p class="bolum-alt">FRAUD kararı kartı bloke eder, işlemi reddeder ve tutarı hesaba iade eder.</p>
-    <div class="form-alt">
-        <form method="post" th:action="@{/analist/alarmlar/{id}/karar(id=${alarm.id()})}">
-            <input type="hidden" name="karar" value="FRAUD">
-            <button class="fraud tehlike" type="submit">FRAUD — kartı blokla</button>
-        </form>
-        <form method="post" th:action="@{/analist/alarmlar/{id}/karar(id=${alarm.id()})}">
-            <input type="hidden" name="karar" value="TEMIZ">
-            <button class="temiz" type="submit">TEMIZ — işlem geçerli</button>
-        </form>
-    </div>
-</section>
 
 <section class="bolum">
     <h2>Kural Kırılımı</h2>

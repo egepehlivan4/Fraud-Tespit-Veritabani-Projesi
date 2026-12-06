@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Analist Paneli')}"></head>
+<head th:replace="~{fragments/layout :: head('Ana sayfa')}"></head>
 <body>
 <aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
@@ -12,11 +12,15 @@
     <div class="aksiyon"><a class="dugme birincil" th:href="@{/analist/alarmlar(durum='BEKLIYOR')}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg>Bekleyen alarmlar</a></div>
 </div>
 
-<div class="liste">
-    <a th:href="@{/analist/alarmlar}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg><strong>Alarmlar</strong><span class="soluk">Bekleyen alarmları inceleyin, karar verin</span></a>
-    <a th:href="@{/analist/raporlar}"><svg th:replace="~{fragments/layout :: ikon('chart-column')}"></svg><strong>Raporlar</strong><span class="soluk">Şehir / kategoriye göre alarm oranları</span></a>
-    <a th:href="@{/analist/raporlar/fraud-halkasi}"><svg th:replace="~{fragments/layout :: ikon('network')}"></svg><strong>Fraud Halkası</strong><span class="soluk">Cihaz paylaşan hesap zincirleri</span></a>
-</div>
+<!-- Kenar menüdeki bağlantılar burada tekrarlanmaz. -->
+<section>
+    <h2>İş akışı</h2>
+    <ul class="adimlar">
+        <li>Bekleyen alarmlar puana göre sıralanır; en riskli olan en üsttedir.</li>
+        <li>Alarm detayında kural kırılımını, müşterinin son işlemlerini ve cihaz paylaşan bağlı hesapları inceleyin.</li>
+        <li><strong>FRAUD</strong> kararı kartı bloke eder ve tutarı iade eder; <strong>TEMİZ</strong> kararı alarmı kapatır.</li>
+    </ul>
+</section>
 </main>
 </body>
 </html>

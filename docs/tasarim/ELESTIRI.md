@@ -39,6 +39,7 @@ Kaynak: `docs/tasarim/once/` altındaki ekran görüntüleri (Playwright, 1440×
 - Renk: nötr gri skala + tek vurgu (koyu lacivert `#1f3a68`). Kırmızı/yeşil/sarı yalnız durum rozetlerinde
   ve uyarılarda. Zemin beyaz, kenar menüsü çok açık gri.
 - Tipografi: Inter (yerel woff2: 400/500/600, Türkçe karakterli). Boyutlar 12/14/16/20/24.
+  IBAN, kart ve JSON için yerel JetBrains Mono 400 (OFL), 12px.
 - Kenarlık 1px açık gri, yarıçap 4–6px, gölge yok.
 - Rakam: `tabular-nums`, tutarlar sağa hizalı `12.345,67 ₺`; IBAN ve kart monospace, 4'erli grup;
   tarih `05 Ara 2026, 14:10`.
@@ -62,10 +63,28 @@ Kaynak: `docs/tasarim/once/` altındaki ekran görüntüleri (Playwright, 1440×
 **Tur 3:**
 - Harcama grafiğinde ay etiketleri atlanıyordu; tüm aylar gösteriliyor.
 
+**Tur 4 (BHR'nin ertelenen 9 MINOR + 4 NIT'i):**
+- Harcama grafiği: "Beklenen" düz çizgi; kesikli yalnız Gerçek çizgisinin devam eden ay parçası.
+  Eksen ve tooltip sayıları tarayıcı dilinden bağımsız tr-TR (`14.000 ₺`, `11.572,04 ₺`); rapor grafiği de.
+- Alarm listesinde satırın tamamı tıklanabilir (`data-href`, `js/arayuz.js`); `#id` bağlantısı klavye için
+  duruyor. İşlem tablolarında satır tıklaması yok: işlem detay sayfası yok, yeni adres eklemek kural dışı.
+- Seçim listelerinde IBAN 4'erli; kural eşiği `5,00`.
+- Okunmamış sayacı açık zemin + koyu yazı, 4px köşe. Monospace yerel ve 12px. Boşluklar 4/8 ölçeğinde
+  (tablo hücresi 12px). `strong` 600.
+- Ana sayfalardaki kenar menü tekrarı kaldırıldı.
+- Form hatası `aria-describedby` ile alana bağlı, alan `aria-invalid`, gönderimde odak ilk hatalı alana gider;
+  mesajlar tarayıcı dilinden bağımsız Türkçe ("Bu alan zorunlu.").
+- Kenar menü, sayfa başlığı ve sekme adı aynı (ör. "Kurallar", "İşlem Geçmişim"); girişte "E-posta";
+  kart maskesi her yerde `•••• 1111`.
+- Alarm detayında başlık altında "müşteri · işyeri · tutar" ve bekleyen alarmda karar butonları sağ üstte
+  (`sonra/analist-alarm-detay-bekliyor.png`). Kullanılmayan 3 ikon sprite'tan çıkarıldı.
+
 ## Bilerek bırakılanlar (yalnız görünüm değişikliği kuralı yüzünden)
 
 - Bildirim metni ("05.12 22:50 tarihli 90.00 TL işlemi…") veritabanı fonksiyonunda üretiliyor;
   biçimini değiştirmek DB değişikliği gerektirir.
-- Ana sayfalarda metrik yok, kısayol listesi var: controller'lar ana sayfaya veri göndermiyor.
+- Ana sayfalarda metrik yok: controller'lar ana sayfaya veri göndermiyor (müşteride yalnız okunmamış
+  bildirim sayısı). Bu yüzden ana sayfa, kenar menüyü tekrarlamak yerine yalnız durum taşıyan satırı
+  ve rolün iş akışını kısa metinle gösterir.
 - Alan altı hata mesajı tarayıcı doğrulamasından gelir (`js/arayuz.js`). Sunucu hataları
   (ör. yetersiz bakiye) formun üstünde gösterilir; controller alan bazlı hata üretmiyor.

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Admin Paneli')}"></head>
+<head th:replace="~{fragments/layout :: head('Ana sayfa')}"></head>
 <body>
 <aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
@@ -12,25 +12,14 @@
     <div class="aksiyon"><a class="dugme birincil" th:href="@{/admin/islem-simulatoru}"><svg th:replace="~{fragments/layout :: ikon('flask-conical')}"></svg>İşlem simülatörü</a></div>
 </div>
 
+<!-- Kenar menüdeki bağlantılar burada tekrarlanmaz. -->
 <section>
-    <h2>Yönetim</h2>
-    <p class="bolum-alt">Kayıtları ekleyin, güncelleyin, silin.</p>
-    <div class="liste">
-        <a th:href="@{/admin/kullanicilar}"><svg th:replace="~{fragments/layout :: ikon('users')}"></svg><strong>Kullanıcı Yönetimi</strong><span class="soluk">Ekle, listele, güncelle, sil</span></a>
-        <a th:href="@{/admin/isyeriler}"><svg th:replace="~{fragments/layout :: ikon('store')}"></svg><strong>İşyeri Yönetimi</strong><span class="soluk">Ekle, listele, güncelle, sil</span></a>
-        <a th:href="@{/admin/kartlar}"><svg th:replace="~{fragments/layout :: ikon('credit-card')}"></svg><strong>Kart Yönetimi</strong><span class="soluk">Kart tanımla, durum değiştir</span></a>
-        <a th:href="@{/admin/kurallar}"><svg th:replace="~{fragments/layout :: ikon('sliders-horizontal')}"></svg><strong>Kural Yönetimi</strong><span class="soluk">Fraud kuralları ve alarm eşiği</span></a>
-        <a th:href="@{/admin/model}"><svg th:replace="~{fragments/layout :: ikon('brain-circuit')}"></svg><strong>Model Yönetimi</strong><span class="soluk">Harcama profillerini yeniden eğit</span></a>
-        <a th:href="@{/admin/denetim-log}"><svg th:replace="~{fragments/layout :: ikon('history')}"></svg><strong>Denetim Log</strong><span class="soluk">Kim, neyi, ne zaman değiştirdi</span></a>
-    </div>
-</section>
-<section class="bolum">
-    <h2>Analiz</h2>
-    <p class="bolum-alt">Analist ekranları; admin de görebilir.</p>
-    <div class="liste">
-        <a th:href="@{/analist/alarmlar}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg><strong>Alarmlar</strong><span class="soluk">İnceleme ve karar</span></a>
-        <a th:href="@{/analist/raporlar}"><svg th:replace="~{fragments/layout :: ikon('chart-column')}"></svg><strong>Raporlar</strong><span class="soluk">Şehir / kategori raporu</span></a>
-    </div>
+    <h2>Bu panelden</h2>
+    <ul class="adimlar">
+        <li>Kullanıcı, işyeri ve kuralları ekler, günceller, silersiniz; her değişiklik denetim log'una yazılır.</li>
+        <li>İşlem simülatörü hazır senaryolarla (gece, hız, imkânsız seyahat, yüksek tutar) alarm üretir.</li>
+        <li>Model ekranı harcama profillerini biten aylarla yeniden eğitir.</li>
+    </ul>
 </section>
 </main>
 </body>

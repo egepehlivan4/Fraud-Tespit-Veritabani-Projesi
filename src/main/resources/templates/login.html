@@ -8,11 +8,11 @@
         <h1>Giriş yap</h1>
         <p class="alt">Hesabınıza erişmek için e-posta ve şifrenizi girin.</p>
 
-        <p th:if="${param.error}" class="hata">Email veya şifre hatalı.</p>
+        <p th:if="${param.error}" class="hata">E-posta veya şifre hatalı.</p>
         <p th:if="${param.cikis}" class="bilgi">Çıkış yapıldı.</p>
 
         <form method="post" th:action="@{/login}">
-            <label for="username">Email
+            <label for="username">E-posta
                 <input type="text" id="username" name="username" autocomplete="username" autofocus>
             </label>
             <label for="password">Şifre
