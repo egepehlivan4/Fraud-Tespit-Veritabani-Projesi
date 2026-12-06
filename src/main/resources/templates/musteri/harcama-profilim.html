@@ -16,7 +16,7 @@
 <form class="filtre" th:if="${hesaplar.size() > 1}" method="get" th:action="@{/musteri/harcama-profilim}">
     <label>Hesap
         <select name="hesapId" onchange="this.form.submit()">
-            <option th:each="h : ${hesaplar}" th:value="${h.id()}" th:text="${h.iban()}"
+            <option th:each="h : ${hesaplar}" th:value="${h.id()}" th:text="${h.iban().replaceAll('(.{4})(?!$)', '$1 ')}"
                     th:selected="${h.id() == secilenHesapId}"></option>
         </select>
     </label>
@@ -24,7 +24,7 @@
 
 <div class="grafik" th:if="${!hesaplar.isEmpty()}"><canvas id="grafik"></canvas></div>
 
-<p class="soluk kucuk" th:if="${sonAyDevamEdiyor}">Bu ay henüz tamamlanmadı (kesikli çizgi); ay sonuna kadar değer değişebilir.</p>
+<p class="soluk kucuk" th:if="${sonAyDevamEdiyor}">Bu ay henüz tamamlanmadı (Gerçek çizgisinin kesikli son parçası); ay sonuna kadar değer değişebilir.</p>
 
 <div class="aciklama bolum" th:if="${!hesaplar.isEmpty()}">
     <h2>Bu grafik nasıl çalışır?</h2>
@@ -49,6 +49,11 @@ Chart.defaults.color = renk('--g-500');
 Chart.defaults.borderColor = renk('--g-100');
 Chart.defaults.plugins.legend.labels.boxWidth = 12;
 Chart.defaults.plugins.legend.labels.boxHeight = 2;
+// Sayılar tarayıcının dilinden bağımsız olarak Türkçe biçimde (14.000 / 1.234,56 ₺).
+Chart.defaults.locale = 'tr-TR';
+function tl(v, ondalik) {
+    return v.toLocaleString('tr-TR', { minimumFractionDigits: ondalik, maximumFractionDigits: ondalik }) + ' ₺';
+}
 var etiketler = /*[[${etiketler}]]*/ [];
 var gercek = /*[[${gercekDizi}]]*/ [];
 var beklenen = /*[[${beklenenDizi}]]*/ [];
@@ -76,7 +81,7 @@ new Chart(document.getElementById('grafik'), {
                 pointBorderWidth: 1.5
             },
             { label: 'Beklenen', data: beklenen, borderColor: renk('--g-400'), backgroundColor: renk('--g-400'),
-              borderWidth: 1.5, borderDash: [4, 4], pointRadius: 0 },
+              borderWidth: 1.5, pointRadius: 0 },
             { label: 'Üst Sınır', data: ustSinir, borderColor: renk('--g-600'), backgroundColor: renk('--g-600'),
               borderWidth: 1, pointRadius: 0 }
         ]
@@ -89,6 +94,7 @@ new Chart(document.getElementById('grafik'), {
             legend: { align: 'start' },
             tooltip: {
                 callbacks: {
+                    label: ctx => ctx.dataset.label + ': ' + (ctx.parsed.y == null ? '—' : tl(ctx.parsed.y, 2)),
                     afterBody: ctx => (devamEdiyor && ctx[0].dataIndex === sonIndex)
                         ? ['(bu ay devam ediyor, tutar henüz kesin değil)'] : []
                 }
@@ -96,7 +102,7 @@ new Chart(document.getElementById('grafik'), {
         },
         scales: {
             x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkip: false } },
-            y: { beginAtZero: true, border: { display: false } }
+            y: { beginAtZero: true, border: { display: false }, ticks: { callback: v => tl(v, 0) } }
         }
     }
 });

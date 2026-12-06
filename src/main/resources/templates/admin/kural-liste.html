@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Kural Yönetimi')}"></head>
+<head th:replace="~{fragments/layout :: head('Kurallar')}"></head>
 <body>
 <aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
 <div class="sayfa-baslik">
     <div>
-        <h1>Kural Yönetimi</h1>
+        <h1>Kurallar</h1>
         <p>Her işlem aktif kurallardan geçer; tetiklenen kuralların puanları toplanır.</p>
     </div>
     <div class="aksiyon"><a class="dugme birincil" th:href="@{/admin/kurallar/yeni}"><svg th:replace="~{fragments/layout :: ikon('plus')}"></svg>Yeni kural</a></div>
@@ -21,7 +21,7 @@
         <td class="mono" th:text="${k.kod()}"></td>
         <td th:text="${k.ad()}"></td>
         <td class="sayi" th:text="${k.puan()}"></td>
-        <td class="sayi" th:text="${k.esik() != null ? k.esik() : '—'}"></td>
+        <td class="sayi" th:text="${k.esik() != null ? #numbers.formatDecimal(k.esik(), 1, 'POINT', 2, 'COMMA') : '—'}"></td>
         <td><span class="rozet" th:classappend="${k.aktif()} ? 'rozet-AKTIF' : 'rozet-PASIF'" th:text="${k.aktif()} ? 'Aktif' : 'Pasif'"></span></td>
         <td class="eylem">
             <a class="dugme sessiz" th:href="@{/admin/kurallar/{id}/duzenle(id=${k.id()})}">Düzenle</a>

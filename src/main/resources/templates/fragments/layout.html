@@ -33,11 +33,11 @@
         <a th:href="@{/musteri}"><svg th:replace="~{fragments/layout :: ikon('layout-dashboard')}"></svg>Ana sayfa</a>
         <a th:href="@{/musteri/kartlarim}"><svg th:replace="~{fragments/layout :: ikon('credit-card')}"></svg>Kartlarım</a>
         <a th:href="@{/musteri/harcama-yap}"><svg th:replace="~{fragments/layout :: ikon('shopping-bag')}"></svg>Harcama Yap</a>
-        <a th:href="@{/musteri/islemlerim}"><svg th:replace="~{fragments/layout :: ikon('receipt-text')}"></svg>İşlemlerim</a>
+        <a th:href="@{/musteri/islemlerim}"><svg th:replace="~{fragments/layout :: ikon('receipt-text')}"></svg>İşlem Geçmişim</a>
         <a th:href="@{/musteri/harcama-profilim}"><svg th:replace="~{fragments/layout :: ikon('chart-line')}"></svg>Harcama Profilim</a>
         <a th:href="@{/musteri/bekleyen-onay}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg>Bekleyen Onay</a>
-        <a th:href="@{/musteri/bildirimlerim}"><svg th:replace="~{fragments/layout :: ikon('bell')}"></svg>Bildirimler</a>
-        <a th:href="@{/musteri/ayarlarim}"><svg th:replace="~{fragments/layout :: ikon('settings')}"></svg>Ayarlar</a>
+        <a th:href="@{/musteri/bildirimlerim}"><svg th:replace="~{fragments/layout :: ikon('bell')}"></svg>Bildirimlerim</a>
+        <a th:href="@{/musteri/ayarlarim}"><svg th:replace="~{fragments/layout :: ikon('settings')}"></svg>Ayarlarım</a>
     </nav>
 
     <nav class="menu" sec:authorize="hasRole('ANALIST')">
