@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Müşteri Paneli')}"></head>
+<head th:replace="~{fragments/layout :: head('Ana sayfa')}"></head>
 <body>
 <aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
@@ -12,14 +12,20 @@
     <div class="aksiyon"><a class="dugme birincil" th:href="@{/musteri/harcama-yap}"><svg th:replace="~{fragments/layout :: ikon('shopping-bag')}"></svg>Harcama yap</a></div>
 </div>
 
-<div class="liste">
-    <a th:href="@{/musteri/kartlarim}"><svg th:replace="~{fragments/layout :: ikon('credit-card')}"></svg><strong>Kartlarım</strong><span class="soluk">Hesap bakiyesi ve kart durumları</span></a>
-    <a th:href="@{/musteri/islemlerim}"><svg th:replace="~{fragments/layout :: ikon('receipt-text')}"></svg><strong>İşlem Geçmişim</strong><span class="soluk">Tarih ve karta göre filtreleyin</span></a>
-    <a th:href="@{/musteri/harcama-profilim}"><svg th:replace="~{fragments/layout :: ikon('chart-line')}"></svg><strong>Harcama Profilim</strong><span class="soluk">Aylık harcama ve kişisel sınırınız</span></a>
-    <a th:href="@{/musteri/bekleyen-onay}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg><strong>Bekleyen Onay</strong><span class="soluk">"Bu işlemi siz mi yaptınız?"</span></a>
-    <a th:href="@{/musteri/bildirimlerim}"><svg th:replace="~{fragments/layout :: ikon('bell')}"></svg><strong>Bildirimlerim<span class="badge" th:if="${okunmamisSayisi > 0}" th:text="${okunmamisSayisi}"></span></strong><span class="soluk">Güvenlik ve bütçe uyarıları</span></a>
-    <a th:href="@{/musteri/ayarlarim}"><svg th:replace="~{fragments/layout :: ikon('settings')}"></svg><strong>Ayarlarım</strong><span class="soluk">Tolerans ve bildirim tercihleri</span></a>
+<!-- Kenar menüdeki bağlantılar burada tekrarlanmaz; yalnız durum taşıyan satır gösterilir. -->
+<div class="liste" th:if="${okunmamisSayisi > 0}">
+    <a th:href="@{/musteri/bildirimlerim}"><svg th:replace="~{fragments/layout :: ikon('bell')}"></svg><strong>Okunmamış bildirimleriniz var<span class="badge" th:text="${okunmamisSayisi}"></span></strong><span class="soluk">Güvenlik ve bütçe uyarılarını okuyun</span></a>
 </div>
+<p class="soluk" th:if="${okunmamisSayisi == 0}">Okunmamış bildiriminiz yok.</p>
+
+<section class="bolum">
+    <h2>Nasıl çalışır?</h2>
+    <ul class="adimlar">
+        <li>Her harcama, fraud kurallarına göre puanlanır. Puan eşiği aşarsa işlem incelemeye alınır ve size bildirim gelir.</li>
+        <li>"Bu işlemi siz mi yaptınız?" sorusuna <strong>Bekleyen Onay</strong> ekranından cevap verirsiniz; reddederseniz kart bloke edilir ve tutar iade edilir.</li>
+        <li>Aylık harcamanız beklentinin ya da kişisel üst sınırınızın üstüne çıkarsa bütçe uyarısı alırsınız.</li>
+    </ul>
+</section>
 </main>
 </body>
 </html>

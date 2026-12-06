@@ -15,11 +15,11 @@
     <label>Hesap
         <select name="hesapId" required>
             <option th:each="h : ${hesaplar}" th:value="${h.id()}"
-                    th:text="${h.sahip()} + ' — ' + ${h.iban()}"></option>
+                    th:text="${h.sahip()} + ' — ' + ${h.iban().replaceAll('(.{4})(?!$)', '$1 ')}"></option>
         </select>
     </label>
     <label>Son 4 hane
-        <input type="text" name="son4" maxlength="4" pattern="\d{4}" inputmode="numeric" required>
+        <input type="text" name="son4" maxlength="4" pattern="\d{4}" title="4 rakam girin." inputmode="numeric" required>
         <span class="ipucu">Kart numarasının son 4 rakamı.</span>
     </label>
     <div class="form-alt"><button class="birincil" type="submit">Kaydet</button></div>

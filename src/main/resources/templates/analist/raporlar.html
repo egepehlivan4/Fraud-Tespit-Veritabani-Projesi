@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Şehir / Kategori Raporu')}"></head>
+<head th:replace="~{fragments/layout :: head('Raporlar')}"></head>
 <body>
 <aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
 <div class="sayfa-baslik">
     <div>
-        <h1>Şehir / Kategori Raporu</h1>
+        <h1>Raporlar</h1>
         <p>Şehir ve kategoriye göre işlem, alarm ve fraud sayıları.</p>
     </div>
     <div class="aksiyon"><a class="dugme" th:href="@{/analist/raporlar/fraud-halkasi}"><svg th:replace="~{fragments/layout :: ikon('network')}"></svg>Fraud halkası sorgula</a></div>
@@ -46,6 +46,8 @@ Chart.defaults.color = renk('--g-500');
 Chart.defaults.borderColor = renk('--g-100');
 Chart.defaults.plugins.legend.labels.boxWidth = 12;
 Chart.defaults.plugins.legend.labels.boxHeight = 2;
+// Sayılar tarayıcının dilinden bağımsız olarak Türkçe biçimde (4,26).
+Chart.defaults.locale = 'tr-TR';
 var etiketler = /*[[${etiketler}]]*/ [];
 var oranlar = /*[[${oranlar}]]*/ [];
 
@@ -59,7 +61,10 @@ new Chart(document.getElementById('grafik'), {
         indexAxis: 'y',   // yatay çubuk: şehir — kategori adlarının hepsi okunur
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { display: false } },
+        plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: ctx => 'Alarm oranı: %' + ctx.parsed.x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } }
+        },
         scales: {
             x: { beginAtZero: true, border: { display: false }, title: { display: true, text: 'Alarm oranı (%)' } },
             y: { grid: { display: false } }

@@ -27,7 +27,7 @@
 
 <table>
     <tr><th>Id</th><th>Tarih</th><th>Müşteri</th><th>İşyeri</th><th class="sayi">Tutar</th><th class="sayi">Puan</th><th>Durum</th><th>Müşteri teyidi</th></tr>
-    <tr th:each="a : ${alarmlar}">
+    <tr th:each="a : ${alarmlar}" th:attr="data-href=@{/analist/alarmlar/{id}(id=${a.id()})}">
         <td><a th:href="@{/analist/alarmlar/{id}(id=${a.id()})}" th:text="${'#' + a.id()}"></a></td>
         <td th:text="${#temporals.format(a.tarih(), 'dd MMM yyyy, HH:mm')}"></td>
         <td th:text="${a.sahip()}"></td>

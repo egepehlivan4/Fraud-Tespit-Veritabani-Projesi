@@ -70,12 +70,12 @@ yapabilirsiniz. Tüm şifreler **1234**.
 - Giriş: **analist@demo.com**
 - **Alarmlar** → BEKLIYOR filtreli listede Can Öztürk'ü bul → satıra tıkla
 - Detay sayfasında göster: **Kural Kırılımı** (İmkânsız seyahat 60, İlk kez kullanılan işyeri 15; toplam 75), **Müşterinin Son İşlemleri**, ve **Uyarı: cihaz paylaşan bağlı hesaplar** kutusu (Elif Şahin, Mehmet Kaya)
-- **"FRAUD — kartı blokla"** butonuna bas
+- Sağ üstteki **"FRAUD — kartı blokla"** butonuna bas
 - Beklenen: *"Karar kaydedildi: FRAUD"*, Can'ın kartı artık BLOKE, parası iade edildi.
 
 ## 7) Admin — kural eşiğini değiştirir
 
-- Admin sekmesinde **Kurallar** (Kural Yönetimi) → YUKSEK_TUTAR satırında "Düzenle"
+- Admin sekmesinde **Kurallar** → YUKSEK_TUTAR satırında "Düzenle"
 - Eşiği (örn. 5 → 6) değiştir, Kaydet
 - Beklenen: *"Kural güncellendi."*
 
@@ -92,7 +92,7 @@ yapabilirsiniz. Tüm şifreler **1234**.
 
 ## 10) Fraud Halkası
 
-- **Fraud Halkası Sorgulama** → Hesap Id olarak **4** (Can) gir → Sorgula
+- **Fraud Halkası** → Hesap Id olarak **4** (Can) gir → Sorgula
 - Beklenen: Elif Şahin (derinlik 1), Mehmet Kaya (derinlik 2) — aynı cihazı paylaşan zincir.
 
 ## 11) Harcama Grafiği (Ayşe)

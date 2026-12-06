@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Kullanıcı Yönetimi')}"></head>
+<head th:replace="~{fragments/layout :: head('Kullanıcılar')}"></head>
 <body>
 <aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
 <div class="sayfa-baslik">
     <div>
-        <h1>Kullanıcı Yönetimi</h1>
+        <h1>Kullanıcılar</h1>
         <p>Başka kayıtlarla ilişkili bir kullanıcı silinemez; silmek istendiğinde pasif yapılır.</p>
     </div>
     <div class="aksiyon"><a class="dugme birincil" th:href="@{/admin/kullanicilar/yeni}"><svg th:replace="~{fragments/layout :: ikon('plus')}"></svg>Yeni kullanıcı</a></div>
