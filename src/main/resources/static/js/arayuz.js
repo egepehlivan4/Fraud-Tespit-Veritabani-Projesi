@@ -11,14 +11,21 @@
     if (enIyi) { enIyi.classList.add('aktif'); }
 
     // 2) Tıklanabilir satır: <tr data-href="..."> satırın herhangi bir yerine tıklayınca o adrese gider.
-    //    Satırdaki bağlantı/buton/form kendi işini yapar; metin seçerken gezinmez.
+    //    Ctrl/Cmd/Shift + tık ve orta tık yeni sekmede açar. Satırdaki bağlantı/buton/form kendi işini yapar;
+//    metin seçerken gezinmez.
     //    Klavye kullanıcıları için ilk hücredeki normal bağlantı yerinde kalır.
     document.querySelectorAll('tr[data-href]').forEach(function (tr) {
         tr.addEventListener('click', function (e) {
             if (e.target.closest('a, button, input, select, textarea, form')) { return; }
             if (window.getSelection && String(window.getSelection())) { return; }
-            if (e.metaKey || e.ctrlKey) { window.open(tr.dataset.href, '_blank'); return; }
+            if (e.metaKey || e.ctrlKey || e.shiftKey) { window.open(tr.dataset.href, '_blank'); return; }
             location.href = tr.dataset.href;
+        });
+        // Orta tık (tekerlek) gerçek bağlantıdaki gibi yeni sekmede açar.
+        tr.addEventListener('auxclick', function (e) {
+            if (e.button !== 1 || e.target.closest('a, button, input, select, textarea, form')) { return; }
+            e.preventDefault();
+            window.open(tr.dataset.href, '_blank');
         });
     });
 
@@ -47,6 +54,9 @@
             mevcut = document.createElement('span');
             mevcut.className = 'alan-hata';
             mevcut.id = 'alan-hata-' + (++sayac);
+            // label içinde durduğu için alanın adına da katılırdı; aria-hidden ile addan çıkar,
+            // metin aria-describedby üzerinden yalnız bir kez (açıklama olarak) okunur.
+            mevcut.setAttribute('aria-hidden', 'true');
             etiket.appendChild(mevcut);
         }
         mevcut.textContent = turkceMesaj(alan);
