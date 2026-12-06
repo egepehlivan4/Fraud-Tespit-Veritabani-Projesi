@@ -46,7 +46,7 @@ yapabilirsiniz. Tüm şifreler **1234**.
 ## 3) Müşteri — bildirim + "Ben yapmadım" (Ayşe)
 
 - Ayşe'nin sekmesine dön, sayfayı yenile
-- Ana sayfada **Bildirimlerim** rozetini göster (okunmamış bildirim sayısı; içinde "… işlemi siz mi yaptınız?" teyit bildirimi var).
+- Ana sayfadaki **"Okunmamış bildirimleriniz var"** satırındaki rozeti göster (okunmamış bildirim sayısı; satıra tıklayınca **Bildirimlerim** açılır, içinde "… işlemi siz mi yaptınız?" teyit bildirimi var).
   Rozet genelde **1**'dir (yalnızca FRAUD_TEYIT). Seed verideki tutarlar rastgele üretildiği için bütçe
   bildirimleri de düşebilir: **TEMPO** (ayın 5'inden itibaren, ay sonu tahmini üst sınırı aşarsa) ve/veya
   **LIMIT_ASIMI** (bu ayki toplam üst sınırı aşarsa). Bu durumda rozet **2** veya **3** görünür.
