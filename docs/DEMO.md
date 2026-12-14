@@ -83,7 +83,8 @@ bakar).
   Gece saatinde işlem 20, İlk kez kullanılan işyeri 15; altında müşterinin son işlemleri.
 - **"FRAUD — kartı blokla"** → *"Karar kaydedildi: FRAUD"* (`sp_alarm_karar`). Kart bloke, işlem reddedildi, 4000 ₺ iade.
 - Karar butonları kaybolur. Kapanmış alarmın kararını değiştirme denemesini `trg_alarm_kilit` engeller
-  (SQL ile göstermek için `db/demo_test.sql` adım 6).
+  (SQL ile göstermek için: demoya başlamadan önce, `scripts/demo-reset.sh`'tan hemen sonra
+  `psql -d frauddb -f db/demo_test.sql` — adım 6; script sonunda ROLLBACK eder).
 
 ## 8) Analist — rapor
 

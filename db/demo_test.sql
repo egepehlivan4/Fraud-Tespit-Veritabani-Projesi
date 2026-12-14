@@ -2,6 +2,8 @@
 --  DEMO SENARYOSU (psql) — fraud_db.sql çalıştırıldıktan sonra
 --  Arayüzdeki akışın aynısı, doğrudan SQL ile. Sonunda ROLLBACK edilir,
 --  demo verisi bozulmaz.   Çalıştırma: psql -d frauddb -f db/demo_test.sql
+--  Ayşe'nin kartı (1) AKTIF olmalı: scripts/demo-reset.sh'tan sonra, arayüz
+--  demosundan önce çalıştırın. Alarm id'leri sabit yazılmaz, \gset ile alınır.
 -- =====================================================================
 SET search_path TO fraud;
 BEGIN;
@@ -13,13 +15,14 @@ VALUES (1, 1, 250, DATE_TRUNC('day', NOW()) + INTERVAL '14 hours');
 -- 2) 10 dk sonra İzmir'de 9000 TL → İMKÂNSIZ SEYAHAT + YÜKSEK TUTAR + YENİ İŞYERİ = 115
 INSERT INTO islem(kart_id, isyeri_id, tutar, tarih)
 VALUES (1, 7, 9000, DATE_TRUNC('day', NOW()) + INTERVAL '14 hours 10 minutes');
-SELECT * FROM alarm;
+SELECT id AS alarm1 FROM alarm WHERE islem_id = currval('islem_id_seq') \gset
+SELECT * FROM alarm WHERE id = :alarm1;
 
 -- 3) Alarmın nedeni (analistin alarm detay ekranındaki tablo)
-SELECT * FROM fn_alarm_aciklama(1);
+SELECT * FROM fn_alarm_aciklama(:alarm1);
 
 -- 4) Müşteri "bu işlemi ben yapmadım" diyor → kart bloke, işlem reddedildi, para iade
-CALL sp_musteri_teyit(1, 3, FALSE);
+CALL sp_musteri_teyit(:alarm1, 3, FALSE);
 SELECT k.id, k.durum, h.bakiye FROM kart k JOIN hesap h ON h.id = k.hesap_id WHERE k.id = 1;
 
 -- 5) Bloke kartla yeni işlem → trg_islem_on_kontrol reddeder
@@ -29,9 +32,9 @@ DO $$ BEGIN
 EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'Beklenen hata: %', SQLERRM;
 END $$;
 
--- 6) Kapanmış alarmın kararı değiştirilemez → trg_alarm_kilit
-DO $$ BEGIN
-  CALL sp_alarm_karar(1, 2, 'TEMIZ');
+-- 6) Kapanmış alarmın (4. adımdaki, en son açılan alarm) kararı değiştirilemez → trg_alarm_kilit
+DO $$ DECLARE v_alarm INT := (SELECT max(id) FROM alarm); BEGIN
+  CALL sp_alarm_karar(v_alarm, 2, 'TEMIZ');
 EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'Beklenen hata: %', SQLERRM;
 END $$;
 
@@ -40,12 +43,13 @@ INSERT INTO islem(kart_id, isyeri_id, tutar, tarih) VALUES
  (2, 5, 100,  DATE_TRUNC('day', NOW()) + INTERVAL '3 hours'),
  (2, 5, 120,  DATE_TRUNC('day', NOW()) + INTERVAL '3 hours 1 minute'),
  (2, 6, 2500, DATE_TRUNC('day', NOW()) + INTERVAL '3 hours 2 minutes');
-SELECT id, islem_id, toplam_puan, durum FROM alarm ORDER BY id;
-SELECT * FROM fn_alarm_aciklama(2);
+SELECT id AS alarm2 FROM alarm WHERE islem_id = currval('islem_id_seq') \gset
+SELECT id, islem_id, toplam_puan, durum FROM alarm WHERE id IN (:alarm1, :alarm2) ORDER BY id;
+SELECT * FROM fn_alarm_aciklama(:alarm2);
 
 -- 8) Analist FRAUD kararı verir (sp_alarm_karar)
-CALL sp_alarm_karar(2, 2, 'FRAUD');
-SELECT id, durum, karar_veren_id FROM alarm ORDER BY id;
+CALL sp_alarm_karar(:alarm2, 2, 'FRAUD');
+SELECT id, durum, karar_veren_id FROM alarm WHERE id IN (:alarm1, :alarm2) ORDER BY id;
 
 -- 9) Rapor: şehir / kategori bazında alarm sayıları
 SELECT * FROM fn_rapor_sehir_kategori(CURRENT_DATE - 90, CURRENT_DATE)
