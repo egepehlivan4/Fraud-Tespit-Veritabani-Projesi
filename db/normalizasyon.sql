@@ -273,20 +273,13 @@ ALTER TABLE kural_ihlal DROP CONSTRAINT kural_ihlal_islem_id_fkey;
 ALTER TABLE kural_ihlal ADD FOREIGN KEY (islem_id) REFERENCES islem(id);
 
 -- ---------------------------------------------------------------------
--- Asıl şemadaki (fraud_db.sql) diğer türetilmiş değerler — aynı gerekçe
--- (karar anındaki değeri sabitlemek / her işlemde yeniden toplamamak):
---   islem.risk_puani : o işlemin kural_ihlal puanlarının toplamı. İşlem
---       anındaki puan sabitlenir (kural puanı sonradan değişebilir).
---       Güncel tutan: trg_islem_risk (fn_islem_risk), AFTER INSERT ON islem.
---   aylik_harcama    : hesabın aylık onaylı işlem toplamı ve sayısı.
---       Harcama profili her işlemde bu özetten okunur; tüm işlemleri
---       yeniden toplamak gerekmez. Güncel tutan: trg_islem_profil
---       (fn_islem_profil) INSERT'te ekler, trg_islem_iade (fn_islem_iade)
---       işlem REDDEDILDI olunca düşer; sp_profil_yeniden_egit sıfırdan kurar.
---   hesap.bakiye     : açılış bakiyesi işlemlerde olmadığı için tamamen
---       türetilemez, ama her işlemde değişir. Güncel tutan: trg_islem_risk
+-- Asıl şemadaki (fraud_db.sql) ikinci bilinçli denormalizasyon:
+--   hesap.bakiye : açılış bakiyesi işlemlerde tutulmadığı için işlemlerden
+--       tamamen türetilemez, ama her işlemde değişir; her seferinde tüm
+--       işlemleri toplamamak için saklanır. Güncel tutan: trg_islem_risk
 --       (fn_islem_risk) işlem tutarını düşer; fraud kararında
---       sp_alarm_karar / sp_musteri_teyit procedure'leri iade eder.
+--       fn_fraud_sonucu_uygula (sp_alarm_karar / sp_musteri_teyit içinden)
+--       tutarı iade eder.
 -- ---------------------------------------------------------------------
 
 
@@ -311,8 +304,11 @@ ALTER TABLE kural_ihlal ADD FOREIGN KEY (islem_id) REFERENCES islem(id);
 
 
 -- =====================================================================
--- 4) 4NF — bağımsız çok değerli bağımlılıkları ayır
---    Bir hesabın kartları ile kullandığı cihazlar birbirinden bağımsızdır:
+-- 4) 4NF — bağımsız çok değerli bağımlılıkları ayır (VARSAYIMSAL ÖRNEK)
+--    Asıl şemada (fraud_db.sql) çok değerli bağımlılık yoktur; cihaz bilgisi
+--    de tutulmaz. 4NF'i göstermek için varsayalım ki her hesabın
+--    kullandığı cihazlar da kaydedilsin. Bir hesabın kartları ile
+--    kullandığı cihazlar birbirinden bağımsızdır:
 --      hesap_id →→ kart_no        hesap_id →→ cihaz
 --    Aynı tabloda tutulursa (labdaki öğrenci–ders–spor örneği gibi)
 --    her kart her cihazla tekrar yazılmak zorunda kalır.
@@ -355,35 +351,8 @@ INSERT INTO hesap_cihaz_4nf SELECT DISTINCT hesap_id, cihaz   FROM hesap_kart_ci
 -- Sonuç: 6 satırlık tekrarlı tablo yerine 3 + 4 satır, tekrar yok.
 -- Kayıpsız olduğu dosyanın sonundaki "4NF kontrolü" sorgusuyla gösterilir.
 
--- Bizim tasarımda hesap–cihaz bilgisi işlemlerden türetildiği için ayrı
--- tablo yerine islem.cihaz_id + v_hesap_cihaz view'ı kullanılmıştır.
--- Hesap–kart karşılığı zaten 3NF'deki "kart" tablosundadır (hesap_id, kart_no).
-CREATE TABLE cihaz (
-    id          SERIAL PRIMARY KEY,
-    parmak_izi  VARCHAR(64) NOT NULL UNIQUE,
-    tanim       VARCHAR(100)
-);
-
-INSERT INTO cihaz(parmak_izi, tanim) VALUES
- ('dev-ayse-iphone',   'Ayşe - iPhone'),
- ('dev-mehmet-laptop', 'Mehmet - Laptop'),
- ('dev-ortak-1',       'Şüpheli ortak cihaz 1'),
- ('dev-ortak-2',       'Şüpheli ortak cihaz 2');
-
-ALTER TABLE islem ADD COLUMN cihaz_id INT REFERENCES cihaz(id);
-
-UPDATE islem SET cihaz_id = (SELECT id FROM cihaz WHERE parmak_izi = 'dev-ayse-iphone')   WHERE id = 1;
-UPDATE islem SET cihaz_id = (SELECT id FROM cihaz WHERE parmak_izi = 'dev-ortak-1')       WHERE id = 2;
-UPDATE islem SET cihaz_id = (SELECT id FROM cihaz WHERE parmak_izi = 'dev-mehmet-laptop') WHERE id = 3;
-UPDATE islem SET cihaz_id = (SELECT id FROM cihaz WHERE parmak_izi = 'dev-ortak-2')       WHERE id = 5;
-
--- Hesap–cihaz ilişkisi ayrı bir tabloda değil, işlemlerden türetilir
--- (projede fn_fraud_halkasi fonksiyonundaki hesap_cihaz CTE'si de bunu yapar)
-CREATE VIEW v_hesap_cihaz AS
-SELECT DISTINCT k.hesap_id, c.parmak_izi AS cihaz
-FROM islem i
-JOIN kart  k ON k.id = i.kart_id
-JOIN cihaz c ON c.id = i.cihaz_id;
+-- Sonuç: cihaz bilgisi tutulsaydı, kart ile aynı tabloya değil kendi
+-- (hesap_id, cihaz) tablosuna konulmalıydı. Asıl şemada bu tablo yoktur.
 
 
 -- =====================================================================
@@ -418,9 +387,6 @@ JOIN cihaz c ON c.id = i.cihaz_id;
 -- SELECT * FROM normalizasyon.hesap_kart_cihaz_eski;
 -- SELECT * FROM normalizasyon.hesap_kart_4nf;
 -- SELECT * FROM normalizasyon.hesap_cihaz_4nf;
--- SELECT * FROM normalizasyon.kart;
--- SELECT * FROM normalizasyon.cihaz;
--- SELECT * FROM normalizasyon.v_hesap_cihaz;
 
 -- Kontroller: aşağıdaki iki sorgu dosya çalışınca da çalışır;
 -- pgAdmin'de her birini seçip ayrı ayrı çalıştır.

@@ -8,8 +8,8 @@ import java.util.List;
 
 /**
  * Spring Security'nin kullandigi UserDetails karsiligi.
- * kullanici.id'yi tasir ki her islemden once "SET app.kullanici_id" ile
- * veritabanina aktif kullaniciyi bildirebilelim (CLAUDE.md kurali).
+ * kullanici.id'yi tasir: procedure'lere (sp_alarm_karar, sp_musteri_teyit)
+ * karari veren kullanici olarak ve musteri sorgularinda sahiplik icin verilir.
  */
 public class AppUserPrincipal implements UserDetails {
 

@@ -406,7 +406,7 @@ td.json {
 .rozet-BLOKE, .rozet-FRAUD, .rozet-REDDEDILDI, .rozet-FRAUD_TEYIT { background: var(--kirmizi-zemin); color: var(--kirmizi); }
 .rozet-AKTIF, .rozet-TEMIZ { background: var(--yesil-zemin); color: var(--yesil); }
 .rozet-BEKLIYOR, .rozet-TEMPO, .rozet-LIMIT_ASIMI { background: var(--sari-zemin); color: var(--sari); }
-/* ONAYLANDI, IPTAL, PASIF: nötr gri (varsayılan) */
+/* ONAYLANDI, PASIF: nötr gri (varsayılan) */
 
 /* ---------- ana sayfa kısayol listesi ---------- */
 .liste {

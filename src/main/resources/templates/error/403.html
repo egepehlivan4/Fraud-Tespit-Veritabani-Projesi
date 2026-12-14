@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<!-- Spring Boot, 403 (yetkisiz erişim) durumunda bu şablonu kendiliğinden gösterir. -->
+<head th:replace="~{fragments/layout :: head('Yetkisiz erişim')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
+<main class="sayfa">
+<div class="hata-sayfa">
+    <div class="sayfa-baslik"><div><h1>Bu sayfaya erişim yetkiniz yok (403)</h1></div></div>
+    <p class="hata mesaj">Bu ekran başka bir kullanıcı tipine ait. Menüdeki sayfaları kullanın.</p>
+    <a class="dugme" href="javascript:history.back()">Geri dön</a>
+</div>
+</main>
+</body>
+</html>
