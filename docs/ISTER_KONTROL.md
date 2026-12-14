@@ -83,7 +83,8 @@ Giriş sonrası `RoleBasedSuccessHandler` rolün ana sayfasına yönlendirir. Ya
 
 - `scripts/demo-reset.sh` → `mvn test`: 32 test geçer (`RegresyonSenaryoTest` 13, `CrudTest` 9, `RolYetkiTest` 5,
   `VeriHatasiCozumleyiciTest` 3, `MusteriIslemServiceTest` 2).
-- `psql -d frauddb -f db/demo_test.sql`: arayüz akışının SQL hâli (sonunda ROLLBACK).
+- `psql -d frauddb -f db/demo_test.sql`: arayüz akışının SQL hâli (sonunda ROLLBACK). Ayşe'nin kartı AKTIF olmalı:
+  `scripts/demo-reset.sh`'tan sonra, arayüz demosundan önce çalıştırın.
 - `docs/DEMO.md` adımları arayüzden baştan sona oynandı; her rolün menüdeki her sayfası HTTP 200 döndü.
 
 ## Dikkat edilecek noktalar
