@@ -19,7 +19,10 @@
         <select name="rolId" required>
             <option th:each="r : ${roller}" th:value="${r.id()}" th:text="${r.ad()}"></option>
         </select>
-        <span class="ipucu">MUSTERI rolü seçilirse otomatik olarak bir hesap açılır.</span>
+        <span class="ipucu">MUSTERI rolü seçilirse otomatik olarak bir hesap ve bir kart açılır.</span>
+    </label>
+    <label>Başlangıç bakiyesi (₺) <input type="number" name="baslangicBakiye" step="0.01" min="0" value="10000">
+        <span class="ipucu">Yalnızca MUSTERI için kullanılır: hesabı bu bakiyeyle açılır, bir kart verilir.</span>
     </label>
     <div class="form-alt"><button class="birincil" type="submit">Kaydet</button></div>
 </form>

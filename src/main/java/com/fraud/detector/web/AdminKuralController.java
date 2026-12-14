@@ -1,10 +1,8 @@
 package com.fraud.detector.web;
 
 import com.fraud.detector.common.VeriHatasiCozumleyici;
-import com.fraud.detector.security.AppUserPrincipal;
 import com.fraud.detector.service.KuralService;
 import org.springframework.dao.DataAccessException;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,9 +40,9 @@ public class AdminKuralController {
     @PostMapping
     public String ekle(@RequestParam String kod, @RequestParam String ad, @RequestParam int puan,
                         @RequestParam(required = false) BigDecimal esik,
-                        @AuthenticationPrincipal AppUserPrincipal aktifKullanici, RedirectAttributes ra) {
+                        RedirectAttributes ra) {
         try {
-            kuralService.ekle(kod, ad, puan, esik, aktifKullanici.getId());
+            kuralService.ekle(kod, ad, puan, esik);
             ra.addFlashAttribute("bilgi", "Kural eklendi.");
         } catch (DataAccessException e) {
             ra.addFlashAttribute("hata", VeriHatasiCozumleyici.anlasilirMesaj(e));
@@ -69,9 +67,9 @@ public class AdminKuralController {
     public String guncelle(@PathVariable int id, @RequestParam String ad, @RequestParam int puan,
                             @RequestParam(required = false) BigDecimal esik,
                             @RequestParam(required = false) Boolean aktif,
-                            @AuthenticationPrincipal AppUserPrincipal aktifKullanici, RedirectAttributes ra) {
+                            RedirectAttributes ra) {
         try {
-            kuralService.guncelle(id, ad, puan, esik, Boolean.TRUE.equals(aktif), aktifKullanici.getId());
+            kuralService.guncelle(id, ad, puan, esik, Boolean.TRUE.equals(aktif));
             ra.addFlashAttribute("bilgi", "Kural güncellendi.");
         } catch (DataAccessException e) {
             ra.addFlashAttribute("hata", VeriHatasiCozumleyici.anlasilirMesaj(e));
@@ -80,9 +78,8 @@ public class AdminKuralController {
     }
 
     @PostMapping("/{id}/sil")
-    public String sil(@PathVariable int id, @AuthenticationPrincipal AppUserPrincipal aktifKullanici,
-                       RedirectAttributes ra) {
-        boolean tamamenSilindi = kuralService.sil(id, aktifKullanici.getId());
+    public String sil(@PathVariable int id, RedirectAttributes ra) {
+        boolean tamamenSilindi = kuralService.sil(id);
         ra.addFlashAttribute("bilgi", tamamenSilindi
                 ? "Kural tamamen silindi."
                 : "Bu kuralın geçmiş alarm/tespit kaydı olduğu için tamamen silinemedi; pasif duruma alındı.");
@@ -91,10 +88,9 @@ public class AdminKuralController {
 
     @PostMapping("/alarm-esik")
     public String alarmEsikGuncelle(@RequestParam BigDecimal deger,
-                                     @AuthenticationPrincipal AppUserPrincipal aktifKullanici,
                                      RedirectAttributes ra) {
         try {
-            kuralService.alarmEsikGuncelle(deger, aktifKullanici.getId());
+            kuralService.alarmEsikGuncelle(deger);
             ra.addFlashAttribute("bilgi", "Alarm eşiği güncellendi.");
         } catch (DataAccessException e) {
             ra.addFlashAttribute("hata", VeriHatasiCozumleyici.anlasilirMesaj(e));

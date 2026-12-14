@@ -39,7 +39,6 @@ public class AnalistAlarmController {
                     model.addAttribute("alarm", alarm);
                     model.addAttribute("aciklama", analistAlarmService.aciklama(id));
                     model.addAttribute("sonIslemler", analistAlarmService.sonIslemler(alarm.kullaniciId()));
-                    model.addAttribute("fraudHalkasi", analistAlarmService.fraudHalkasi(alarm.hesapId()));
                     return "analist/alarm-detay";
                 })
                 .orElseGet(() -> {

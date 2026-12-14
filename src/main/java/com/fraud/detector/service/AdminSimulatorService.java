@@ -2,10 +2,11 @@ package com.fraud.detector.service;
 
 import com.fraud.detector.common.IsKuraliIhlaliException;
 import com.fraud.detector.model.AlarmAciklama;
-import com.fraud.detector.model.CihazSecenek;
 import com.fraud.detector.model.Isyeri;
 import com.fraud.detector.model.Kart;
 import com.fraud.detector.repository.IslemRepository;
+import com.fraud.detector.repository.IsyeriRepository;
+import com.fraud.detector.repository.KartRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,115 +17,74 @@ import java.time.LocalTime;
 import java.util.List;
 
 /**
- * Analist islem olusturmaz; bu simulator sadece ADMIN'e acik (AdminSimulatorController
- * /admin/** altinda). Hazir senaryo butonlari secili kart icin kendi isyeri/tutar/tarih
- * degerlerini kullanir, boylece sunumda tek tikla GECE/HIZ/IMKANSIZ_SEYAHAT/YUKSEK_TUTAR
- * tetiklenebilir.
+ * Admin Islem Simulatoru: serbest form (kart, isyeri, tutar, bugun icin saat) ve
+ * iki hazir senaryo (Hiz, Imkansiz seyahat). Islem yine normal INSERT'tir; kurallari
+ * ve alarmi veritabanindaki trigger'lar calistirir.
  */
 @Service
 public class AdminSimulatorService {
 
-    private static final BigDecimal YUKSEK_TUTAR_DEMO = new BigDecimal("5000");
     private static final int ANKARA_ISYERI_ID = 1;    // Kızılay Market
     private static final int IZMIR_ISYERI_ID = 7;     // Alsancak Elektronik
 
     private final IslemRepository islemRepository;
-    private final KartService kartService;
-    private final IsyeriService isyeriService;
+    private final KartRepository kartRepository;
+    private final IsyeriRepository isyeriRepository;
 
-    public AdminSimulatorService(IslemRepository islemRepository, KartService kartService,
-                                  IsyeriService isyeriService) {
+    public AdminSimulatorService(IslemRepository islemRepository, KartRepository kartRepository,
+                                  IsyeriRepository isyeriRepository) {
         this.islemRepository = islemRepository;
-        this.kartService = kartService;
-        this.isyeriService = isyeriService;
+        this.kartRepository = kartRepository;
+        this.isyeriRepository = isyeriRepository;
     }
 
     public List<Kart> kartSecenekleri() {
-        return kartService.listele(null);
+        return kartRepository.listele();
     }
 
     public List<Isyeri> isyeriSecenekleri() {
-        return isyeriService.listele();
+        return isyeriRepository.listele();
     }
 
-    public List<CihazSecenek> cihazSecenekleri() {
-        return islemRepository.cihazSecenekleri();
-    }
-
-    /**
-     * Tarih kasten yok — sadece BUGUN icin saat secilebilir. Gerekce: baska bir aya
-     * tarihlenmis bir islem fn_islem_profil'i ya henuz bitmemis bir ayi modele kalici
-     * ogretmeye ya da zaten ogrenilmis bir ayin toplamini degistirmeye zorlar.
-     */
-    public String serbestIslem(int kartId, int isyeriId, BigDecimal tutar, Integer cihazId,
-                                LocalTime saat, int adminId) {
-        LocalDateTime zaman = bugunSaatOlustur(saat);
-        long islemId = islemRepository.ekleSimulasyon(kartId, isyeriId, cihazId, tutar, zaman, adminId);
+    /** Saat bos ise su an; dolu ise bugunun o saati (gelecek saat kabul edilmez). */
+    public String serbestIslem(int kartId, int isyeriId, BigDecimal tutar, LocalTime saat) {
+        LocalDateTime zaman = LocalDateTime.now();
+        if (saat != null) {
+            zaman = LocalDate.now().atTime(saat);
+            if (zaman.isAfter(LocalDateTime.now())) {
+                throw new IsKuraliIhlaliException("Seçilen saat şu andan ileri olamaz.");
+            }
+        }
+        long islemId = islemRepository.ekle(kartId, isyeriId, tutar, zaman);
         return sonucMesaji(islemId);
     }
 
-    public String geceSenaryosu(int kartId, int adminId) {
-        int isyeriId = varsayilanIsyeri(kartId);
-        LocalDateTime hedef = LocalDate.now().atTime(3, 0);
-        LocalDateTime simdi = LocalDateTime.now();
-        LocalDateTime gece = hedef.isAfter(simdi) ? simdi : hedef;
-        long islemId = islemRepository.ekleSimulasyon(kartId, isyeriId, null, new BigDecimal("150"), gece, adminId);
-        return sonucMesaji(islemId);
-    }
-
-    /** Sunucu tarafi kontrol: tarih her zaman bugun, saat su andan ileri olamaz. */
-    private LocalDateTime bugunSaatOlustur(LocalTime saat) {
-        LocalDateTime simdi = LocalDateTime.now();
-        if (saat == null) {
-            return simdi;
-        }
-        LocalDateTime zaman = LocalDate.now().atTime(saat);
-        if (zaman.isAfter(simdi)) {
-            throw new IsKuraliIhlaliException("Seçilen saat şu andan ileri olamaz.");
-        }
-        return zaman;
-    }
-
-    /** Zaman geriye dogru kaydirilir: ilk islem(ler) gecmiste, SON islem = su an. */
+    /** HIZ: ayni kart, ayni isyeri, 4 dakika icinde 3 islem; sonuncusu su an. */
     @Transactional
-    public String hizSenaryosu(int kartId, int adminId) {
-        int isyeriId = varsayilanIsyeri(kartId);
+    public String hizSenaryosu(int kartId) {
+        int isyeriId = islemRepository.sonIsyeri(kartId).orElse(ANKARA_ISYERI_ID);
         LocalDateTime simdi = LocalDateTime.now();
-        islemRepository.ekleSimulasyon(kartId, isyeriId, null, new BigDecimal("50"), simdi.minusMinutes(4), adminId);
-        islemRepository.ekleSimulasyon(kartId, isyeriId, null, new BigDecimal("60"), simdi.minusMinutes(2), adminId);
-        long sonIslemId = islemRepository.ekleSimulasyon(
-                kartId, isyeriId, null, new BigDecimal("70"), simdi, adminId);
+        islemRepository.ekle(kartId, isyeriId, new BigDecimal("50"), simdi.minusMinutes(4));
+        islemRepository.ekle(kartId, isyeriId, new BigDecimal("60"), simdi.minusMinutes(2));
+        long sonIslemId = islemRepository.ekle(kartId, isyeriId, new BigDecimal("70"), simdi);
         return sonucMesaji(sonIslemId);
     }
 
-    /** Zaman geriye dogru kaydirilir: Ankara gecmiste, Izmir (son islem) = su an. */
+    /** IMKANSIZ_SEYAHAT: 10 dk once Ankara, simdi Izmir (~520 km). */
     @Transactional
-    public String imkansizSeyahatSenaryosu(int kartId, int adminId) {
+    public String imkansizSeyahatSenaryosu(int kartId) {
         LocalDateTime simdi = LocalDateTime.now();
-        islemRepository.ekleSimulasyon(
-                kartId, ANKARA_ISYERI_ID, null, new BigDecimal("80"), simdi.minusMinutes(10), adminId);
-        long sonIslemId = islemRepository.ekleSimulasyon(
-                kartId, IZMIR_ISYERI_ID, null, new BigDecimal("90"), simdi, adminId);
+        islemRepository.ekle(kartId, ANKARA_ISYERI_ID, new BigDecimal("80"), simdi.minusMinutes(10));
+        long sonIslemId = islemRepository.ekle(kartId, IZMIR_ISYERI_ID, new BigDecimal("90"), simdi);
         return sonucMesaji(sonIslemId);
     }
 
-    public String yuksekTutarSenaryosu(int kartId, int adminId) {
-        int isyeriId = varsayilanIsyeri(kartId);
-        long islemId = islemRepository.ekleSimulasyon(
-                kartId, isyeriId, null, YUKSEK_TUTAR_DEMO, LocalDateTime.now(), adminId);
-        return sonucMesaji(islemId);
-    }
-
-    private int varsayilanIsyeri(int kartId) {
-        return islemRepository.sonIsyeri(kartId).orElse(ANKARA_ISYERI_ID);
-    }
-
+    /** Ekranda gosterilecek ozet: toplam puan, tetiklenen kurallar, alarm acildi mi. */
     private String sonucMesaji(long islemId) {
-        int risk = islemRepository.riskPuani(islemId);
         List<AlarmAciklama> kurallar = islemRepository.kuralIhlalleri(islemId);
-        boolean alarm = islemRepository.alarmVarMi(islemId);
+        int toplam = kurallar.stream().mapToInt(AlarmAciklama::puan).sum();
 
-        StringBuilder mesaj = new StringBuilder("İşlem eklendi (id=" + islemId + "). Risk puanı: " + risk + ".");
+        StringBuilder mesaj = new StringBuilder("İşlem eklendi (id=" + islemId + "). Risk puanı: " + toplam + ".");
         if (!kurallar.isEmpty()) {
             mesaj.append(" Tetiklenen kurallar: ");
             for (int i = 0; i < kurallar.size(); i++) {
@@ -135,7 +95,7 @@ public class AdminSimulatorService {
             }
             mesaj.append(".");
         }
-        mesaj.append(alarm ? " Alarm açıldı." : " Alarm açılmadı.");
+        mesaj.append(islemRepository.alarmVarMi(islemId) ? " Alarm açıldı." : " Alarm açılmadı.");
         return mesaj.toString();
     }
 }
