@@ -1,7 +1,7 @@
 # İster Kontrolü — BMT-311 Fraud Tespit Sistemi
 
 Her ister için: nasıl sağlandığı ve kanıtı (dosya / ekran / test).
-`scripts/demo-reset.sh` sonrası `mvn test` → 5 test sınıfı, 32 test, 0 hata.
+`scripts/demo-reset.sh` sonrası `mvn test` → 6 test sınıfı, 34 test, 0 hata.
 
 ## Özet tablo
 
@@ -81,8 +81,8 @@ Giriş sonrası `RoleBasedSuccessHandler` rolün ana sayfasına yönlendirir. Ya
 
 ## Doğrulama
 
-- `scripts/demo-reset.sh` → `mvn test`: 32 test geçer (`RegresyonSenaryoTest` 13, `CrudTest` 9, `RolYetkiTest` 5,
-  `VeriHatasiCozumleyiciTest` 3, `MusteriIslemServiceTest` 2).
+- `scripts/demo-reset.sh` → `mvn test`: 34 test geçer (`RegresyonSenaryoTest` 13, `CrudTest` 9, `RolYetkiTest` 5,
+  `VeriHatasiCozumleyiciTest` 3, `MusteriIslemServiceTest` 2, `AdminSimulatorServiceTest` 2).
 - `psql -d frauddb -f db/demo_test.sql`: arayüz akışının SQL hâli (sonunda ROLLBACK). Ayşe'nin kartı AKTIF olmalı:
   `scripts/demo-reset.sh`'tan sonra, arayüz demosundan önce çalıştırın.
 - `docs/DEMO.md` adımları arayüzden baştan sona oynandı; her rolün menüdeki her sayfası HTTP 200 döndü.
@@ -90,6 +90,7 @@ Giriş sonrası `RoleBasedSuccessHandler` rolün ana sayfasına yönlendirir. Ya
 ## Dikkat edilecek noktalar
 
 1. **Puanlar sunum temposuna ve saatine bağlı:** DEMO 1. ve 2. adım arasında 10 dakikadan fazla geçerse HIZ
-   tetiklenmez (105 yerine 75); demo 00:00–05:59 arasında yapılırsa GECE (+20) eklenir.
+   tetiklenmez (105 yerine 75); demo 00:00–05:59 arasında yapılırsa GECE (+20) tüm işlemlere eklenir
+   (2. adım 125, 6. adım 50).
 2. **Testler geliştirme veritabanında çalışır:** her test rollback edilir ama temiz demo verisi bekler; önce `scripts/demo-reset.sh`.
 3. **Seed şifreler düz metin** (`{noop}1234`); arayüzden eklenen/güncellenen şifreler BCrypt ile saklanır.

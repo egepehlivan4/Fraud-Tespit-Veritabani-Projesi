@@ -1,15 +1,12 @@
 package com.fraud.detector.model;
 
-import java.time.LocalDateTime;
-
+/** Admin kullanici listesi ve duzenleme formunda gosterilen bilgiler. */
 public record Kullanici(
         Integer id,
         String adSoyad,
         String email,
-        String sifreHash,
         int rolId,
         String rolAdi,
-        boolean aktif,
-        LocalDateTime olusturma
+        boolean aktif
 ) {
 }
