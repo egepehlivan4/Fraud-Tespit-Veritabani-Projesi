@@ -27,12 +27,15 @@ mvn spring-boot:run
 
 Tarayıcıda `http://localhost:8080/login`.
 
-Varsayılan bağlantı `localhost:5432/frauddb`, kullanıcı olarak işletim
-sistemi kullanıcınızı (`whoami`) kullanır (yerel trust/peer auth). Farklı
-bir kullanıcı/şifre gerekiyorsa ortam değişkenleriyle geçersiz kılın:
+Varsayılan bağlantı `localhost:5432/frauddb`; kullanıcı adı **`ege`**, şifre
+boş (`src/main/resources/application.yml`: `${DB_USERNAME:ege}`,
+`${DB_PASSWORD:}`). `scripts/demo-reset.sh` ise `psql`'i işletim sistemi
+kullanıcınızla (`whoami`) çalıştırır. Başka bir makinede veya kullanıcıyla
+çalışırken ikisini de ortam değişkenleriyle verin:
 
 ```bash
 DB_USERNAME=postgres DB_PASSWORD=sifre mvn spring-boot:run
+DB_KULLANICI=postgres scripts/demo-reset.sh
 ```
 
 ## Veriyi sıfırlama

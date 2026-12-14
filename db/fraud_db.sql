@@ -10,7 +10,7 @@ CREATE SCHEMA fraud;
 SET search_path TO fraud;
 
 -- =====================================================================
--- 1) TABLOLAR (3NF)
+-- 1) TABLOLAR (BCNF, bkz. db/normalizasyon.sql)
 -- =====================================================================
 
 CREATE TABLE rol (

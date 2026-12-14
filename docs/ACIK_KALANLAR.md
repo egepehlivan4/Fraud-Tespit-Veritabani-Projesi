@@ -1,37 +1,17 @@
-# Açık Kalanlar — v2.0 sadeleştirme incelemesi
+# Açık Kalanlar
 
-İnceleme: 1 tur Brutally Honest Review (BHR) + 1 Codex incelemesi, `sadelestirme` dalı.
+v2.0 incelemesinden (1 tur BHR + Codex) ertelenen 6 MINOR ve 3 NIT, v2.1'de kapatıldı. Açık madde yok.
 
-- **Codex:** PASS ("No major findings"). BHR düzeltmesinden önce çalıştı.
-- **BHR:** REVISE, 1 MAJOR. Düzeltildi, ama yeniden inceleme turu yapılmadı (1 tur sınırı).
-  - MAJOR (düzeltildi): `db/demo_test.sql` alarm id'lerini (1, 2) sabit yazıyordu. Sequence'ler ROLLBACK'te
-    geri dönmediği için `mvn test` sonrasında script bozuluyordu. Artık id'ler `\gset` ile alınıyor.
-    DEMO.md ve ISTER_KONTROL.md, script'in `demo-reset.sh`'tan sonra, arayüz demosundan önce
-    çalıştırılması gerektiğini söylüyor. Doğrulama: `mvn test` sonrası çalıştırıldı. İki "Beklenen hata"
-    NOTICE'ı (bloke kart, `trg_alarm_kilit`) doğru çıktı.
+| # | Bulgu | v2.1'de yapılan |
+|---|---|---|
+| 1 | README, DB kullanıcısının varsayılanını `whoami` olarak anlatıyordu | README artık `application.yml` ile aynı şeyi söylüyor: kullanıcı `ege`, şifre boş. `demo-reset.sh`'ın `whoami` kullandığı ve ikisinin nasıl değiştirileceği de yazılı. |
+| 2 | `hesapAc` / `kartAc`, `KullaniciRepository` içindeydi | Taşındı: `HesapRepository.ekle` ve `KartRepository.ekle`. Gerekçe: her repository yalnız kendi tablosuna yazıyor. "Hesap INSERT'i nerede?" sorusunun cevabı dosya adından belli. `KullaniciService.ekle` üç adımı tek `@Transactional` içinde sırayla çağırıyor. |
+| 3 | `Kart` ve `Kullanici` kayıtlarında ekranda kullanılmayan alanlar vardı | `Kart` = (id, sahip, son4, durum), `Kullanici` = (id, adSoyad, email, rolId, rolAdi, aktif). Sorgulardan `iban`, `hesap_id`, `sifre_hash`, `olusturma` çıkarıldı. |
+| 4 | `normalizasyon.sql`'de 2NF ve BCNF açıklamaları çelişiyordu (`kural_kod → kural_adi`) | 2NF adımına not eklendi: bağımlılık düz tablodaki veride geçerli; asıl şemada kural id ile tanımlanıyor. |
+| 5 | Simülatör senaryolarının testi yoktu | `AdminSimulatorServiceTest` eklendi: Hız (+30, alarm açılmaz) ve İmkânsız seyahat (+60, alarm açılır). |
+| 6 | Gece uyarısı yalnız DEMO 2. adımdaydı | DEMO.md'nin başına genel saat notu eklendi (2. adım 125, 6. adım 50), 6. adıma da not düşüldü. ISTER_KONTROL güncellendi. |
+| 7 | `analist/home.html`'de fazla virgül | Düzeltildi. |
+| 8 | Eskimiş yorumlar (`SecurityConfig`, `GlobalExceptionHandler`) | Düzeltildi. |
+| 9 | `fraud_db.sql` başlığı "(3NF)" diyordu | "(BCNF, bkz. db/normalizasyon.sql)" yapıldı. |
 
-Aşağıdakiler uygulamayı bozmuyor ve belgelerde yanlış bilgi içermiyor. Bu yüzden ertelendi.
-
-## MINOR
-
-1. **README.md:30-31:** README, DB kullanıcısının varsayılan olarak `whoami` olduğunu söylüyor.
-   Oysa `application.yml:5`'te varsayılan `${DB_USERNAME:ege}`. Başka bir makinede `DB_USERNAME` verilmesi gerekir.
-   *Öneri:* README'yi "varsayılan kullanıcı `ege`; kendi kullanıcınız için DB_USERNAME verin" diye düzeltin.
-2. **KullaniciRepository.hesapAc / kartAc:** hesap ve kart INSERT'leri kullanıcı repository'sinde duruyor.
-   *Öneri:* `HesapRepository` / `KartRepository`'ye taşıyıp `KullaniciService.ekle`'ye enjekte edin.
-3. **Kullanılmayan record alanları:** `Kart` (hesapId, iban, olusturma) ve `Kullanici` (sifreHash, olusturma).
-   Bunlar ve `KartRepository` sorgusundaki `h.iban` hiçbir ekranda okunmuyor.
-4. **normalizasyon.sql:113-115 / :298-299 (eskiden beri):** 2NF adımı `kural_kod → kural_adi`
-   bağımlılığına dayanıyor. BCNF adımı ise aynı kodla birden fazla kural olabileceğini söylüyor.
-   *Öneri:* 2NF'e "bu bağımlılık düz tablodaki veride geçerli; asıl şemada kural id ile tanımlanır" notu ekleyin.
-5. **Simülatör senaryolarının testi yok:** DEMO adım 2 ve 6'daki puanlar (105/75, 30) yalnızca elle,
-   HTTP üzerinden doğrulandı. *Öneri:* `hizSenaryosu` ve `imkansizSeyahatSenaryosu` için birer test.
-6. **Gece uyarısı eksik:** DEMO.md'deki gece (00:00–05:59) uyarısı yalnız 2. adımda yazıyor.
-   Gece yapılan demoda 6. adımın puanı 30 değil 50 olur.
-
-## NIT
-
-7. `templates/analist/home.html:20`: "kural kırılımını, ve müşterinin…" cümlesindeki fazla virgül.
-8. Eskimiş yorumlar: `SecurityConfig.java:19` ("ileride {bcrypt}", zaten yapılıyor) ve
-   `GlobalExceptionHandler.java:9` ("(Asama 3/4)").
-9. `db/fraud_db.sql:13` başlığı "TABLOLAR (3NF)" diyor. Tablolar BCNF'te (normalizasyon.sql); başlık "(BCNF)" olabilir.
+Ayrıca DEMO.md'deki "gizli pencere" önerisi düzeltildi: aynı tarayıcının gizli pencereleri oturumu paylaşır. Artık üç rol için üç ayrı tarayıcı (Safari, Chrome, Firefox) öneriliyor.
