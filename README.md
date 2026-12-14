@@ -1,9 +1,9 @@
 # Fraud Tespit Sistemi
 
-BMT-311 Veri Tabanı Yönetim Sistemleri dönem projesi. Kart işlemlerinde
-fraud tespiti yapan ve müşterinin harcama alışkanlığını online öğrenen
-bir sistem. İş mantığı (trigger/procedure/fonksiyon) PostgreSQL'de;
-Spring Boot + Thymeleaf arayüzü bunları çağırır, mantığı tekrar yazmaz.
+BMT-311 Veri Tabanı Yönetim Sistemleri dönem projesi. Kart işlemlerini
+5 kurala göre puanlayıp şüpheli olanlar için alarm açan bir sistem.
+Fraud mantığı (trigger/procedure/fonksiyon) PostgreSQL'de; Spring Boot +
+Thymeleaf arayüzü bunları çağırır, mantığı tekrar yazmaz.
 
 **Stack:** Java 21, Spring Boot 3, Thymeleaf, Spring Security, JdbcTemplate
 (JPA yok), PostgreSQL.
@@ -54,21 +54,28 @@ Tüm şifreler **1234**.
 
 | Email | Rol | Not |
 |---|---|---|
-| admin@demo.com | ADMIN | Kullanıcı/işyeri/kart/kural yönetimi, denetim log, model yönetimi, işlem simülatörü; analist ekranlarına da erişir |
+| admin@demo.com | ADMIN | Kullanıcı / işyeri / kural yönetimi (CRUD), işlem simülatörü; analist ekranlarına da erişir |
 | analist@demo.com | ANALIST | Alarmları inceler, FRAUD/TEMIZ kararı verir, rapor görür |
-| ayse@demo.com | MUSTERI | Kart •••• 1111 |
-| mehmet@demo.com | MUSTERI | Kart •••• 2222 |
-| zeynep@demo.com | MUSTERI | Kart •••• 3333 — aylık harcaması artan, grafik için iyi örnek |
-| can@demo.com | MUSTERI | Kart •••• 4444 — Elif/Mehmet ile cihaz paylaşan fraud halkasında |
-| elif@demo.com | MUSTERI | Kart •••• 5555 — fraud halkasında |
+| ayse@demo.com | MUSTERI | Kart •••• 1111 (Ankara) |
+| mehmet@demo.com | MUSTERI | Kart •••• 2222 (İstanbul) |
+| zeynep@demo.com | MUSTERI | Kart •••• 3333 (İzmir) |
 
 Tam demo akışı için: [`docs/DEMO.md`](docs/DEMO.md).
 
 ## Veritabanı şeması
 
-`db/fraud_db.sql` — tablolar, trigger'lar, stored procedure'ler, rapor
-fonksiyonları ve örnek veri tek dosyada. Şemayı değiştirmeden önce proje
-sahibine danışın (bkz. `CLAUDE.md`).
+`db/fraud_db.sql` — tablolar, trigger'lar, stored procedure'ler, sorgu
+fonksiyonları ve örnek veri tek dosyada:
+
+- **12 tablo:** rol, kullanici, hesap, kart, sehir, kategori, isyeri, islem, kural, kural_ihlal, alarm, ayar
+- **3 trigger:** `trg_islem_on_kontrol`, `trg_islem_risk`, `trg_alarm_kilit`
+- **2 procedure:** `sp_alarm_karar`, `sp_musteri_teyit`
+- **Arayüzdeki sorgu fonksiyonları:** `fn_alarm_aciklama`, `fn_rapor_sehir_kategori`
+
+Diğer dosyalar: `db/normalizasyon.sql` (1NF → 4NF adımları),
+`db/demo_test.sql` (demo akışının SQL hâli), `docs/ISTER_KONTROL.md`
+(her ister → ekran/dosya). Şemayı değiştirmeden önce proje sahibine
+danışın (bkz. `CLAUDE.md`).
 
 ## Testler
 
