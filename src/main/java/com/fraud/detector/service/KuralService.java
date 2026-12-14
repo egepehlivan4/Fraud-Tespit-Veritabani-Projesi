@@ -34,27 +34,26 @@ public class KuralService {
         return kuralRepository.bul(id);
     }
 
-    public void ekle(String kod, String ad, int puan, BigDecimal esik, int aktifKullaniciId) {
-        kuralRepository.ekle(kod, ad, puan, esik, aktifKullaniciId);
+    public void ekle(String kod, String ad, int puan, BigDecimal esik) {
+        kuralRepository.ekle(kod, ad, puan, esik);
     }
 
-    public void guncelle(int id, String ad, int puan, BigDecimal esik, boolean aktif, int aktifKullaniciId) {
-        kuralRepository.guncelle(id, ad, puan, esik, aktif, aktifKullaniciId);
+    public void guncelle(int id, String ad, int puan, BigDecimal esik, boolean aktif) {
+        kuralRepository.guncelle(id, ad, puan, esik, aktif);
     }
 
     /**
-     * Once kalici silme denenir (kalicaSil ayri bir transaction'da calisir).
-     * kural_ihlal kaydi varsa FK ihlaliyle duser; bu durumda TAMAMEN YENI bir
-     * transaction'da pasifYap cagrilir (ayni mantik KullaniciService.sil ile).
+     * Once kalici silme denenir; kural_ihlal kaydi varsa FK hatasi gelir ve
+     * kural pasif yapilir (KullaniciService.sil ile ayni mantik).
      *
      * @return true: tamamen silindi, false: FK nedeniyle pasife alindi
      */
-    public boolean sil(int id, int aktifKullaniciId) {
+    public boolean sil(int id) {
         try {
-            kuralRepository.kalicaSil(id, aktifKullaniciId);
+            kuralRepository.kalicaSil(id);
             return true;
         } catch (DataIntegrityViolationException e) {
-            kuralRepository.pasifYap(id, aktifKullaniciId);
+            kuralRepository.pasifYap(id);
             return false;
         }
     }
@@ -63,7 +62,7 @@ public class KuralService {
         return kuralRepository.alarmEsikGetir();
     }
 
-    public void alarmEsikGuncelle(BigDecimal deger, int aktifKullaniciId) {
-        kuralRepository.alarmEsikGuncelle(deger, aktifKullaniciId);
+    public void alarmEsikGuncelle(BigDecimal deger) {
+        kuralRepository.alarmEsikGuncelle(deger);
     }
 }

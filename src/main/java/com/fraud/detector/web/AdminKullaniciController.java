@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.math.BigDecimal;
+
 @Controller
 @RequestMapping("/admin/kullanicilar")
 public class AdminKullaniciController {
@@ -48,10 +50,10 @@ public class AdminKullaniciController {
     @PostMapping
     public String ekle(@RequestParam String adSoyad, @RequestParam String email,
                         @RequestParam String sifre, @RequestParam int rolId,
-                        @AuthenticationPrincipal AppUserPrincipal aktifKullanici,
+                        @RequestParam(required = false) BigDecimal baslangicBakiye,
                         RedirectAttributes ra) {
         try {
-            kullaniciService.ekle(adSoyad, email, sifre, rolId, aktifKullanici.getId());
+            kullaniciService.ekle(adSoyad, email, sifre, rolId, baslangicBakiye);
             ra.addFlashAttribute("bilgi", "Kullanıcı eklendi.");
         } catch (DataAccessException e) {
             ra.addFlashAttribute("hata", VeriHatasiCozumleyici.anlasilirMesaj(e));
@@ -102,7 +104,7 @@ public class AdminKullaniciController {
             boolean tamamenSilindi = kullaniciService.sil(id, aktifKullanici.getId());
             ra.addFlashAttribute("bilgi", tamamenSilindi
                     ? "Kullanıcı tamamen silindi."
-                    : "Bu kullanıcının geçmiş kaydı (işlem/alarm) olduğu için tamamen silinemedi; pasif duruma alındı.");
+                    : "Bu kullanıcının işlem geçmişi olduğu için silinemedi; pasif duruma alındı.");
         } catch (IsKuraliIhlaliException e) {
             ra.addFlashAttribute("hata", e.getMessage());
         }

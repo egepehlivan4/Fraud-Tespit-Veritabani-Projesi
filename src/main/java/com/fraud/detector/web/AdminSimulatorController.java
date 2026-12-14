@@ -2,10 +2,8 @@ package com.fraud.detector.web;
 
 import com.fraud.detector.common.IsKuraliIhlaliException;
 import com.fraud.detector.common.VeriHatasiCozumleyici;
-import com.fraud.detector.security.AppUserPrincipal;
 import com.fraud.detector.service.AdminSimulatorService;
 import org.springframework.dao.DataAccessException;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -34,7 +32,6 @@ public class AdminSimulatorController {
     public String form(Model model) {
         model.addAttribute("kartlar", adminSimulatorService.kartSecenekleri());
         model.addAttribute("isyeriler", adminSimulatorService.isyeriSecenekleri());
-        model.addAttribute("cihazlar", adminSimulatorService.cihazSecenekleri());
         model.addAttribute("bugun", LocalDate.now());
         model.addAttribute("suAnSaat", LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")));
         return "admin/islem-simulatoru";
@@ -43,13 +40,10 @@ public class AdminSimulatorController {
     @PostMapping
     public String serbestIslem(@RequestParam int kartId, @RequestParam int isyeriId,
                                 @RequestParam BigDecimal tutar,
-                                @RequestParam(required = false) String cihazId,
-                                @RequestParam(required = false) String saat,
-                                @AuthenticationPrincipal AppUserPrincipal admin, RedirectAttributes ra) {
+                                @RequestParam(required = false) String saat, RedirectAttributes ra) {
         try {
-            Integer cihaz = (cihazId == null || cihazId.isBlank()) ? null : Integer.valueOf(cihazId);
             LocalTime zamanSaat = (saat == null || saat.isBlank()) ? null : LocalTime.parse(saat);
-            String mesaj = adminSimulatorService.serbestIslem(kartId, isyeriId, tutar, cihaz, zamanSaat, admin.getId());
+            String mesaj = adminSimulatorService.serbestIslem(kartId, isyeriId, tutar, zamanSaat);
             ra.addFlashAttribute("bilgi", mesaj);
         } catch (DataAccessException e) {
             ra.addFlashAttribute("hata", VeriHatasiCozumleyici.anlasilirMesaj(e));
@@ -60,14 +54,11 @@ public class AdminSimulatorController {
     }
 
     @PostMapping("/senaryo/{tip}")
-    public String senaryo(@PathVariable String tip, @RequestParam int kartId,
-                           @AuthenticationPrincipal AppUserPrincipal admin, RedirectAttributes ra) {
+    public String senaryo(@PathVariable String tip, @RequestParam int kartId, RedirectAttributes ra) {
         try {
             String mesaj = switch (tip) {
-                case "gece" -> adminSimulatorService.geceSenaryosu(kartId, admin.getId());
-                case "hiz" -> adminSimulatorService.hizSenaryosu(kartId, admin.getId());
-                case "imkansiz-seyahat" -> adminSimulatorService.imkansizSeyahatSenaryosu(kartId, admin.getId());
-                case "yuksek-tutar" -> adminSimulatorService.yuksekTutarSenaryosu(kartId, admin.getId());
+                case "hiz" -> adminSimulatorService.hizSenaryosu(kartId);
+                case "imkansiz-seyahat" -> adminSimulatorService.imkansizSeyahatSenaryosu(kartId);
                 default -> "Bilinmeyen senaryo.";
             };
             ra.addFlashAttribute("bilgi", mesaj);

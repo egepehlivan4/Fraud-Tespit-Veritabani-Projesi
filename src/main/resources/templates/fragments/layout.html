@@ -31,20 +31,15 @@
 
     <nav class="menu" sec:authorize="hasRole('MUSTERI')">
         <a th:href="@{/musteri}"><svg th:replace="~{fragments/layout :: ikon('layout-dashboard')}"></svg>Ana sayfa</a>
-        <a th:href="@{/musteri/kartlarim}"><svg th:replace="~{fragments/layout :: ikon('credit-card')}"></svg>Kartlarım</a>
         <a th:href="@{/musteri/harcama-yap}"><svg th:replace="~{fragments/layout :: ikon('shopping-bag')}"></svg>Harcama Yap</a>
-        <a th:href="@{/musteri/islemlerim}"><svg th:replace="~{fragments/layout :: ikon('receipt-text')}"></svg>İşlem Geçmişim</a>
-        <a th:href="@{/musteri/harcama-profilim}"><svg th:replace="~{fragments/layout :: ikon('chart-line')}"></svg>Harcama Profilim</a>
-        <a th:href="@{/musteri/bekleyen-onay}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg>Bekleyen Onay</a>
-        <a th:href="@{/musteri/bildirimlerim}"><svg th:replace="~{fragments/layout :: ikon('bell')}"></svg>Bildirimlerim</a>
-        <a th:href="@{/musteri/ayarlarim}"><svg th:replace="~{fragments/layout :: ikon('settings')}"></svg>Ayarlarım</a>
+        <a th:href="@{/musteri/islemlerim}"><svg th:replace="~{fragments/layout :: ikon('receipt-text')}"></svg>İşlemlerim</a>
+        <a th:href="@{/musteri/bekleyen-onay}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg>Onay Bekleyenler</a>
     </nav>
 
     <nav class="menu" sec:authorize="hasRole('ANALIST')">
         <a th:href="@{/analist}"><svg th:replace="~{fragments/layout :: ikon('layout-dashboard')}"></svg>Ana sayfa</a>
         <a th:href="@{/analist/alarmlar}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg>Alarmlar</a>
         <a th:href="@{/analist/raporlar}"><svg th:replace="~{fragments/layout :: ikon('chart-column')}"></svg>Raporlar</a>
-        <a th:href="@{/analist/raporlar/fraud-halkasi}"><svg th:replace="~{fragments/layout :: ikon('network')}"></svg>Fraud Halkası</a>
     </nav>
 
     <nav class="menu" sec:authorize="hasRole('ADMIN')">
@@ -52,15 +47,11 @@
         <div class="menu-grup">Yönetim</div>
         <a th:href="@{/admin/kullanicilar}"><svg th:replace="~{fragments/layout :: ikon('users')}"></svg>Kullanıcılar</a>
         <a th:href="@{/admin/isyeriler}"><svg th:replace="~{fragments/layout :: ikon('store')}"></svg>İşyerleri</a>
-        <a th:href="@{/admin/kartlar}"><svg th:replace="~{fragments/layout :: ikon('credit-card')}"></svg>Kartlar</a>
         <a th:href="@{/admin/kurallar}"><svg th:replace="~{fragments/layout :: ikon('sliders-horizontal')}"></svg>Kurallar</a>
         <a th:href="@{/admin/islem-simulatoru}"><svg th:replace="~{fragments/layout :: ikon('flask-conical')}"></svg>İşlem Simülatörü</a>
-        <a th:href="@{/admin/model}"><svg th:replace="~{fragments/layout :: ikon('brain-circuit')}"></svg>Model</a>
-        <a th:href="@{/admin/denetim-log}"><svg th:replace="~{fragments/layout :: ikon('history')}"></svg>Denetim Log</a>
         <div class="menu-grup">Analiz</div>
         <a th:href="@{/analist/alarmlar}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg>Alarmlar</a>
         <a th:href="@{/analist/raporlar}"><svg th:replace="~{fragments/layout :: ikon('chart-column')}"></svg>Raporlar</a>
-        <a th:href="@{/analist/raporlar/fraud-halkasi}"><svg th:replace="~{fragments/layout :: ikon('network')}"></svg>Fraud Halkası</a>
     </nav>
 
     <div class="kullanici" sec:authorize="isAuthenticated()">

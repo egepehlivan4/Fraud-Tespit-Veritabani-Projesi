@@ -1,7 +1,7 @@
 /* =====================================================================
    Fraud Tespit — tek stil dosyası (tasarim-v2)
    Nötr gri skala + tek vurgu rengi; renkli tonlar yalnız durum anlamında.
-   Font, ikon ve grafik kütüphanesi yereldir (css/fonts, css/icons, js/).
+   Font ve ikonlar yereldir (css/fonts, css/icons).
    ===================================================================== */
 
 @font-face { font-family: 'Inter'; font-weight: 400; font-style: normal; font-display: swap;
@@ -458,9 +458,6 @@ td.json {
 .senaryo p { margin: var(--b1) 0 0; color: var(--g-500); font-size: var(--y12); line-height: 16px; }
 .senaryo select { margin: 0; height: 32px; }
 .senaryo button { width: 100%; }
-
-/* ---------- grafik ---------- */
-.grafik { max-width: 880px; height: 320px; margin-bottom: var(--b6); position: relative; }
 
 .aciklama { max-width: 640px; color: var(--g-600); }
 .aciklama h2 { margin-bottom: var(--b2); }

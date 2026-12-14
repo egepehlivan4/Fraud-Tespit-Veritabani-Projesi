@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('İşlem Geçmişim')}"></head>
+<head th:replace="~{fragments/layout :: head('İşlemlerim')}"></head>
 <body>
 <aside th:replace="~{fragments/layout :: menu}"></aside>
 <main class="sayfa">
 <div class="sayfa-baslik">
     <div>
-        <h1>İşlem Geçmişim</h1>
+        <h1>İşlemlerim</h1>
         <p>Tüm kart işlemleriniz. Karta ve tarihe göre filtreleyebilirsiniz.</p>
     </div>
     <div class="aksiyon"><a class="dugme birincil" th:href="@{/musteri/harcama-yap}"><svg th:replace="~{fragments/layout :: ikon('plus')}"></svg>Harcama yap</a></div>
