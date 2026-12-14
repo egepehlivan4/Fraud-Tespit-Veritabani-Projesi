@@ -52,19 +52,6 @@
     </table>
 </section>
 
-<section class="bolum" th:if="${!fraudHalkasi.isEmpty()}">
-    <h2>Bağlı hesaplar</h2>
-    <p class="not-kutu uyari"><strong>Uyarı:</strong> Bu hesapla cihaz paylaşan bağlı hesaplar bulundu.</p>
-    <table>
-        <tr><th>Hesap Id</th><th>Sahibi</th><th class="sayi">Derinlik</th></tr>
-        <tr th:each="f : ${fraudHalkasi}">
-            <td th:text="${f.hesapId()}"></td>
-            <td th:text="${f.sahibi()}"></td>
-            <td class="sayi" th:text="${f.derinlik()}"></td>
-        </tr>
-    </table>
-</section>
-
 <section class="bolum">
     <h2>Müşterinin Son İşlemleri</h2>
     <table>

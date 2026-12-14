@@ -1,13 +1,11 @@
 package com.fraud.detector.repository;
 
-import com.fraud.detector.common.AktifKullaniciBildirici;
 import com.fraud.detector.model.Isyeri;
-import com.fraud.detector.model.IsyeriRowMapper;
 import com.fraud.detector.model.Kategori;
 import com.fraud.detector.model.Sehir;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -21,12 +19,15 @@ public class IsyeriRepository {
             FROM isyeri y JOIN kategori k ON k.id = y.kategori_id JOIN sehir s ON s.id = y.sehir_id
             """;
 
-    private final JdbcTemplate jdbcTemplate;
-    private final AktifKullaniciBildirici aktifKullanici;
+    private static final RowMapper<Isyeri> ISYERI = (rs, n) -> new Isyeri(
+            rs.getInt("id"), rs.getString("ad"),
+            rs.getInt("kategori_id"), rs.getString("kategori_adi"),
+            rs.getInt("sehir_id"), rs.getString("sehir_adi"));
 
-    public IsyeriRepository(JdbcTemplate jdbcTemplate, AktifKullaniciBildirici aktifKullanici) {
+    private final JdbcTemplate jdbcTemplate;
+
+    public IsyeriRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
-        this.aktifKullanici = aktifKullanici;
     }
 
     /** Form dropdown'u icin kategoriler. */
@@ -41,39 +42,26 @@ public class IsyeriRepository {
                 (rs, n) -> new Sehir(rs.getInt("id"), rs.getString("ad")));
     }
 
-    /** Tum isyerleri. */
     public List<Isyeri> listele() {
-        return jdbcTemplate.query(TEMEL_SORGU + " ORDER BY y.id", new IsyeriRowMapper());
+        return jdbcTemplate.query(TEMEL_SORGU + " ORDER BY y.id", ISYERI);
     }
 
-    /** Duzenleme ekrani icin tek isyeri. */
     public Optional<Isyeri> bul(int id) {
-        return jdbcTemplate.query(TEMEL_SORGU + " WHERE y.id = ?", new IsyeriRowMapper(), id)
-                .stream().findFirst();
+        return jdbcTemplate.query(TEMEL_SORGU + " WHERE y.id = ?", ISYERI, id).stream().findFirst();
     }
 
-    /** Yeni isyeri ekler, id'sini doner. */
-    @Transactional
-    public int ekle(String ad, int kategoriId, int sehirId, int aktifKullaniciId) {
-        aktifKullanici.ayarla(aktifKullaniciId);
-        return jdbcTemplate.queryForObject(
-                "INSERT INTO isyeri(ad, kategori_id, sehir_id) VALUES (?, ?, ?) RETURNING id",
-                Integer.class, ad, kategoriId, sehirId);
+    public void ekle(String ad, int kategoriId, int sehirId) {
+        jdbcTemplate.update("INSERT INTO isyeri(ad, kategori_id, sehir_id) VALUES (?, ?, ?)",
+                ad, kategoriId, sehirId);
     }
 
-    /** Isyerinin adini, kategorisini ve sehrini gunceller. */
-    @Transactional
-    public void guncelle(int id, String ad, int kategoriId, int sehirId, int aktifKullaniciId) {
-        aktifKullanici.ayarla(aktifKullaniciId);
-        jdbcTemplate.update(
-                "UPDATE isyeri SET ad = ?, kategori_id = ?, sehir_id = ? WHERE id = ?",
+    public void guncelle(int id, String ad, int kategoriId, int sehirId) {
+        jdbcTemplate.update("UPDATE isyeri SET ad = ?, kategori_id = ?, sehir_id = ? WHERE id = ?",
                 ad, kategoriId, sehirId, id);
     }
 
-    /** Islemi olan isyeri FK ihlali (23503) ile DataIntegrityViolationException firlatir. */
-    @Transactional
-    public void sil(int id, int aktifKullaniciId) {
-        aktifKullanici.ayarla(aktifKullaniciId);
+    /** Islemi olan isyeri FK hatasi (23503) verir; controller anlasilir mesaj gosterir. */
+    public void sil(int id) {
         jdbcTemplate.update("DELETE FROM isyeri WHERE id = ?", id);
     }
 }

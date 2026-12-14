@@ -1,6 +1,5 @@
 package com.fraud.detector.repository;
 
-import com.fraud.detector.model.FraudHalkasiSonuc;
 import com.fraud.detector.model.SehirKategoriRaporSatiri;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -28,13 +27,5 @@ public class RaporRepository {
                         rs.getLong("fraud_sayisi"),
                         rs.getBigDecimal("alarm_orani")),
                 bas, bit);
-    }
-
-    /** Fraud halkasi: ayni cihazi paylasan hesaplar zinciri (WITH RECURSIVE). */
-    public List<FraudHalkasiSonuc> fraudHalkasi(int hesapId) {
-        return jdbcTemplate.query("SELECT * FROM fn_fraud_halkasi(?)",
-                (rs, n) -> new FraudHalkasiSonuc(
-                        rs.getInt("hesap_id"), rs.getString("sahibi"), rs.getInt("derinlik")),
-                hesapId);
     }
 }

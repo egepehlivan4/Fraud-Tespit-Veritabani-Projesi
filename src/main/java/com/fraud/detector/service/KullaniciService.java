@@ -9,13 +9,12 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
 @Service
 public class KullaniciService {
-
-    private static final String MUSTERI_ROL_ADI = "MUSTERI";
 
     private final KullaniciRepository kullaniciRepository;
     private final PasswordEncoder passwordEncoder;
@@ -38,18 +37,19 @@ public class KullaniciService {
     }
 
     /**
-     * @Transactional: kullanici INSERT'i ile (MUSTERI ise) hesap INSERT'i tek
-     * transaction'da birlesir — hesap acma basarisiz olursa kullanici da geri alinir.
+     * Kullaniciyi ekler; MUSTERI ise hesabini (verilen bakiyeyle) ve bir kartini da acar.
+     * @Transactional: uc INSERT tek transaction — biri basarisiz olursa hepsi geri alinir.
      */
     @Transactional
-    public void ekle(String adSoyad, String email, String sifreDuz, int rolId, int aktifKullaniciId) {
-        String sifreHash = passwordEncoder.encode(sifreDuz);
-        int yeniId = kullaniciRepository.ekle(adSoyad, email, sifreHash, rolId, aktifKullaniciId);
-
+    public void ekle(String adSoyad, String email, String sifreDuz, int rolId, BigDecimal baslangicBakiye) {
         Rol rol = roller().stream().filter(r -> r.id() == rolId).findFirst()
                 .orElseThrow(() -> new IsKuraliIhlaliException("Geçersiz rol seçildi."));
-        if (MUSTERI_ROL_ADI.equals(rol.ad())) {
-            kullaniciRepository.hesapAc(yeniId, aktifKullaniciId);
+        int yeniId = kullaniciRepository.ekle(adSoyad, email, passwordEncoder.encode(sifreDuz), rolId);
+
+        if ("MUSTERI".equals(rol.ad())) {
+            BigDecimal bakiye = baslangicBakiye == null ? BigDecimal.ZERO : baslangicBakiye;
+            int hesapId = kullaniciRepository.hesapAc(yeniId, bakiye);
+            kullaniciRepository.kartAc(hesapId);
         }
     }
 
@@ -61,14 +61,12 @@ public class KullaniciService {
         String yeniSifreHash = (yeniSifreDuzYaDaBos == null || yeniSifreDuzYaDaBos.isBlank())
                 ? null
                 : passwordEncoder.encode(yeniSifreDuzYaDaBos);
-        kullaniciRepository.guncelle(id, adSoyad, email, rolId, aktif, yeniSifreHash, aktifKullaniciId);
+        kullaniciRepository.guncelle(id, adSoyad, email, rolId, aktif, yeniSifreHash);
     }
 
     /**
-     * Once kalici silme denenir. FK ihlali (iliskili islem/alarm kaydi) varsa
-     * kalicaSil kendi transaction'inda rollback olur (bu metod KASTEN
-     * @Transactional degil, boylece asagidaki pasifYap cagrisi TAMAMEN YENI
-     * ve temiz bir transaction'da calisir).
+     * Once kalici silme denenir. Kullanicinin islem gecmisi varsa FK hatasi gelir;
+     * bu durumda kayit silinmez, pasif yapilir (giris yapamaz, gecmis korunur).
      *
      * @return true: tamamen silindi, false: FK nedeniyle pasife alindi
      */
@@ -77,10 +75,10 @@ public class KullaniciService {
             throw new IsKuraliIhlaliException("Kendi hesabınızı silemezsiniz.");
         }
         try {
-            kullaniciRepository.kalicaSil(id, aktifKullaniciId);
+            kullaniciRepository.kalicaSil(id);
             return true;
         } catch (DataIntegrityViolationException e) {
-            kullaniciRepository.pasifYap(id, aktifKullaniciId);
+            kullaniciRepository.pasifYap(id);
             return false;
         }
     }

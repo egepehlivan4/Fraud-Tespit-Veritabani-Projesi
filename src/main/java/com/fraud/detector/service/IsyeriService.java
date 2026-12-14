@@ -34,15 +34,15 @@ public class IsyeriService {
         return isyeriRepository.bul(id);
     }
 
-    public void ekle(String ad, int kategoriId, int sehirId, int aktifKullaniciId) {
-        isyeriRepository.ekle(ad, kategoriId, sehirId, aktifKullaniciId);
+    public void ekle(String ad, int kategoriId, int sehirId) {
+        isyeriRepository.ekle(ad, kategoriId, sehirId);
     }
 
-    public void guncelle(int id, String ad, int kategoriId, int sehirId, int aktifKullaniciId) {
-        isyeriRepository.guncelle(id, ad, kategoriId, sehirId, aktifKullaniciId);
+    public void guncelle(int id, String ad, int kategoriId, int sehirId) {
+        isyeriRepository.guncelle(id, ad, kategoriId, sehirId);
     }
 
-    public void sil(int id, int aktifKullaniciId) {
-        isyeriRepository.sil(id, aktifKullaniciId);
+    public void sil(int id) {
+        isyeriRepository.sil(id);
     }
 }

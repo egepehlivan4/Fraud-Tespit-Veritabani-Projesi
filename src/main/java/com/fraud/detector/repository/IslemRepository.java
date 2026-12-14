@@ -1,12 +1,9 @@
 package com.fraud.detector.repository;
 
-import com.fraud.detector.common.AktifKullaniciBildirici;
 import com.fraud.detector.model.AlarmAciklama;
-import com.fraud.detector.model.CihazSecenek;
 import com.fraud.detector.model.IslemOzet;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -31,11 +28,9 @@ public class IslemRepository {
             """;
 
     private final JdbcTemplate jdbcTemplate;
-    private final AktifKullaniciBildirici aktifKullanici;
 
-    public IslemRepository(JdbcTemplate jdbcTemplate, AktifKullaniciBildirici aktifKullanici) {
+    public IslemRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
-        this.aktifKullanici = aktifKullanici;
     }
 
     /** Guvenlik siniri: kart_id formda elle degistirilse bile gercek sahiplik burada dogrulanir. */
@@ -49,34 +44,19 @@ public class IslemRepository {
         return Boolean.TRUE.equals(sonuc);
     }
 
-    /** Semada kullanici-cihaz iliskisi yok; kartin gecmiste en sik kullandigi cihaz alinir. */
-    public Optional<Integer> enSikCihaz(int kartId) {
-        return jdbcTemplate.query("""
-                SELECT cihaz_id FROM islem WHERE kart_id = ? AND cihaz_id IS NOT NULL
-                GROUP BY cihaz_id ORDER BY COUNT(*) DESC LIMIT 1
-                """, (rs, n) -> rs.getInt("cihaz_id"), kartId).stream().findFirst();
-    }
-
-    /** Musterinin "Harcama Yap" ekrani: islem simdiki zamanla eklenir. */
-    @Transactional
-    public long ekle(int kartId, int isyeriId, Integer cihazId, BigDecimal tutar, int aktifKullaniciId) {
-        return islemEkle(kartId, isyeriId, cihazId, tutar, null, aktifKullaniciId);
-    }
-
     /**
      * Islemi ekler ve yeni id'yi doner. Kontrol (bloke kart, bakiye) ve risk
      * puanlama veritabanindaki trigger'larda yapilir; burada yalnizca INSERT var.
-     * tarih null ise simdiki zaman (LOCALTIMESTAMP) kullanilir.
+     * tarih null ise simdiki zaman (LOCALTIMESTAMP) kullanilir (musteri "Harcama Yap");
+     * admin simulatoru bugunun bir saatini verir.
      */
-    private long islemEkle(int kartId, int isyeriId, Integer cihazId, BigDecimal tutar,
-                           LocalDateTime tarih, int aktifKullaniciId) {
-        aktifKullanici.ayarla(aktifKullaniciId);
+    public long ekle(int kartId, int isyeriId, BigDecimal tutar, LocalDateTime tarih) {
         return jdbcTemplate.queryForObject("""
-                INSERT INTO islem(kart_id, isyeri_id, cihaz_id, tutar, tarih)
-                VALUES (?, ?, ?::int, ?, COALESCE(?::timestamp, LOCALTIMESTAMP))
+                INSERT INTO islem(kart_id, isyeri_id, tutar, tarih)
+                VALUES (?, ?, ?, COALESCE(?::timestamp, LOCALTIMESTAMP))
                 RETURNING id
                 """, Long.class,
-                kartId, isyeriId, cihazId, tutar, tarih == null ? null : Timestamp.valueOf(tarih));
+                kartId, isyeriId, tutar, tarih == null ? null : Timestamp.valueOf(tarih));
     }
 
     /** Islem alarm esigini gecip alarm actirdi mi? */
@@ -97,35 +77,11 @@ public class IslemRepository {
                 islemId);
     }
 
-    /** Trigger'in isleme yazdigi toplam risk puani. */
-    public int riskPuani(long islemId) {
-        Integer sonuc = jdbcTemplate.queryForObject(
-                "SELECT risk_puani FROM islem WHERE id = ?", Integer.class, islemId);
-        return sonuc == null ? 0 : sonuc;
-    }
-
     /** Kartin son kullandigi isyeri — hazir senaryo butonlari icin varsayilan secim. */
     public Optional<Integer> sonIsyeri(int kartId) {
         return jdbcTemplate.query(
                 "SELECT isyeri_id FROM islem WHERE kart_id = ? ORDER BY tarih DESC LIMIT 1",
                 (rs, n) -> rs.getInt("isyeri_id"), kartId).stream().findFirst();
-    }
-
-    /** Simulator ekranindaki cihaz listesi. */
-    public List<CihazSecenek> cihazSecenekleri() {
-        return jdbcTemplate.query("SELECT id, tanim FROM cihaz ORDER BY tanim",
-                (rs, n) -> new CihazSecenek(rs.getInt("id"), rs.getString("tanim")));
-    }
-
-    /**
-     * Admin Islem Simulatoru icin — musterinin "harcama yap" ekranindan farkli
-     * olarak tarih elle secilebilir (Gece/Hiz/Imkansiz Seyahat senaryolarini
-     * istenilen anda tetiklemek icin).
-     */
-    @Transactional
-    public long ekleSimulasyon(int kartId, int isyeriId, Integer cihazId, BigDecimal tutar,
-                                LocalDateTime tarih, int aktifKullaniciId) {
-        return islemEkle(kartId, isyeriId, cihazId, tutar, tarih, aktifKullaniciId);
     }
 
     /** Islemlerim ekrani: filtrelenmis gecmisin bir sayfasi (en yeni ustte). */

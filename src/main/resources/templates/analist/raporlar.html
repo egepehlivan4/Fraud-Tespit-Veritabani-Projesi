@@ -9,7 +9,6 @@
         <h1>Raporlar</h1>
         <p>Şehir ve kategoriye göre işlem, alarm ve fraud sayıları.</p>
     </div>
-    <div class="aksiyon"><a class="dugme" th:href="@{/analist/raporlar/fraud-halkasi}"><svg th:replace="~{fragments/layout :: ikon('network')}"></svg>Fraud halkası sorgula</a></div>
 </div>
 
 <form class="filtre" method="get" th:action="@{/analist/raporlar}">
@@ -17,8 +16,6 @@
     <label>Bitiş <input type="date" name="bit" th:value="${bit}"></label>
     <button type="submit">Filtrele</button>
 </form>
-
-<div class="grafik"><canvas id="grafik"></canvas></div>
 
 <table>
     <tr><th>Şehir</th><th>Kategori</th><th class="sayi">İşlem Sayısı</th><th class="sayi">Alarm Sayısı</th><th class="sayi">Fraud Sayısı</th><th class="sayi">Alarm Oranı (%)</th></tr>
@@ -32,47 +29,6 @@
     </tr>
     <tr th:if="${satirlar.isEmpty()}"><td colspan="6" class="bos">Bu tarih aralığında işlem yok.</td></tr>
 </table>
-
-<script th:src="@{/js/chart.umd.min.js}"></script>
-<script th:inline="javascript">
-/*<![CDATA[*/
-// Renkler ortak CSS'teki değişkenlerden okunur (static/css/app.css :root):
-// tek vurgu rengi + gri; ızgara çok soluk, efsane sade.
-var css = getComputedStyle(document.documentElement);
-function renk(ad) { return css.getPropertyValue(ad).trim(); }
-Chart.defaults.font.family = css.getPropertyValue('--font');
-Chart.defaults.font.size = 12;
-Chart.defaults.color = renk('--g-500');
-Chart.defaults.borderColor = renk('--g-100');
-Chart.defaults.plugins.legend.labels.boxWidth = 12;
-Chart.defaults.plugins.legend.labels.boxHeight = 2;
-// Sayılar tarayıcının dilinden bağımsız olarak Türkçe biçimde (4,26).
-Chart.defaults.locale = 'tr-TR';
-var etiketler = /*[[${etiketler}]]*/ [];
-var oranlar = /*[[${oranlar}]]*/ [];
-
-new Chart(document.getElementById('grafik'), {
-    type: 'bar',
-    data: {
-        labels: etiketler,
-        datasets: [{ label: 'Alarm Oranı (%)', data: oranlar, backgroundColor: renk('--vurgu'), maxBarThickness: 14 }]
-    },
-    options: {
-        indexAxis: 'y',   // yatay çubuk: şehir — kategori adlarının hepsi okunur
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-            legend: { display: false },
-            tooltip: { callbacks: { label: ctx => 'Alarm oranı: %' + ctx.parsed.x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) } }
-        },
-        scales: {
-            x: { beginAtZero: true, border: { display: false }, title: { display: true, text: 'Alarm oranı (%)' } },
-            y: { grid: { display: false } }
-        }
-    }
-});
-/*]]>*/
-</script>
 </main>
 </body>
 </html>

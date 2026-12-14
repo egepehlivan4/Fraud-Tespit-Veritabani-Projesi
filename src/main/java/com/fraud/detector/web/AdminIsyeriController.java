@@ -1,10 +1,8 @@
 package com.fraud.detector.web;
 
 import com.fraud.detector.common.VeriHatasiCozumleyici;
-import com.fraud.detector.security.AppUserPrincipal;
 import com.fraud.detector.service.IsyeriService;
 import org.springframework.dao.DataAccessException;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,9 +37,9 @@ public class AdminIsyeriController {
 
     @PostMapping
     public String ekle(@RequestParam String ad, @RequestParam int kategoriId, @RequestParam int sehirId,
-                        @AuthenticationPrincipal AppUserPrincipal aktifKullanici, RedirectAttributes ra) {
+                        RedirectAttributes ra) {
         try {
-            isyeriService.ekle(ad, kategoriId, sehirId, aktifKullanici.getId());
+            isyeriService.ekle(ad, kategoriId, sehirId);
             ra.addFlashAttribute("bilgi", "İşyeri eklendi.");
         } catch (DataAccessException e) {
             ra.addFlashAttribute("hata", VeriHatasiCozumleyici.anlasilirMesaj(e));
@@ -67,9 +65,9 @@ public class AdminIsyeriController {
     @PostMapping("/{id}")
     public String guncelle(@PathVariable int id, @RequestParam String ad,
                             @RequestParam int kategoriId, @RequestParam int sehirId,
-                            @AuthenticationPrincipal AppUserPrincipal aktifKullanici, RedirectAttributes ra) {
+                            RedirectAttributes ra) {
         try {
-            isyeriService.guncelle(id, ad, kategoriId, sehirId, aktifKullanici.getId());
+            isyeriService.guncelle(id, ad, kategoriId, sehirId);
             ra.addFlashAttribute("bilgi", "İşyeri güncellendi.");
         } catch (DataAccessException e) {
             ra.addFlashAttribute("hata", VeriHatasiCozumleyici.anlasilirMesaj(e));
@@ -78,10 +76,9 @@ public class AdminIsyeriController {
     }
 
     @PostMapping("/{id}/sil")
-    public String sil(@PathVariable int id, @AuthenticationPrincipal AppUserPrincipal aktifKullanici,
-                       RedirectAttributes ra) {
+    public String sil(@PathVariable int id, RedirectAttributes ra) {
         try {
-            isyeriService.sil(id, aktifKullanici.getId());
+            isyeriService.sil(id);
             ra.addFlashAttribute("bilgi", "İşyeri silindi.");
         } catch (DataAccessException e) {
             ra.addFlashAttribute("hata", VeriHatasiCozumleyici.anlasilirMesaj(e));
