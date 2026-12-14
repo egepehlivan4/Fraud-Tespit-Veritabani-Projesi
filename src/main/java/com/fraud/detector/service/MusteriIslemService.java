@@ -38,27 +38,20 @@ public class MusteriIslemService {
     }
 
     /**
-     * GUVENLIK: kartId formdan geliyor — dropdown'da yalniz kendi kartlarini
-     * gorse de, kullanici formu elle degistirip baska birinin kart_id'sini
-     * gonderebilir. Bu yuzden sahiplik HER ZAMAN burada, sunucu tarafinda
-     * dogrulanir (bkz. MusteriIslemServiceTest).
+     * GUVENLIK (IDOR): kartId formdan gelir; kullanici formu elle degistirip
+     * baskasinin kartini gonderebilir. Bu yuzden sahiplik sunucuda dogrulanir.
      *
-     * @return true: alarm acildi (guvenlik kontrolune alindi), false: normal onay
+     * @return true: alarm acildi (onay bekliyor), false: normal onay
      */
     public boolean harcamaYap(int kartId, int isyeriId, BigDecimal tutar, int kullaniciId) {
         if (!islemRepository.kartKullaniciyaAitMi(kartId, kullaniciId)) {
             throw new IsKuraliIhlaliException("Bu kart size ait değil.");
         }
-        Integer cihazId = islemRepository.enSikCihaz(kartId).orElse(null);
-        long islemId = islemRepository.ekle(kartId, isyeriId, cihazId, tutar, kullaniciId);
+        long islemId = islemRepository.ekle(kartId, isyeriId, tutar, null);
         return islemRepository.alarmVarMi(islemId);
     }
 
-    /**
-     * kartId filtresi her ne olursa olsun sorgu h.kullanici_id = kullaniciId ile
-     * sinirlandigi icin baska birinin kartiyla filtrelemeye calismak sadece
-     * bos sonuc doner — veri sizintisi olmaz, ekstra kontrole gerek yok.
-     */
+    /** Sorgu her zaman kullanici_id ile sinirli; baskasinin kart id'si sadece bos sonuc doner. */
     public List<IslemOzet> gecmis(int kullaniciId, Integer kartId, LocalDate bas, LocalDate bit, int sayfa) {
         int gecerliSayfa = Math.max(sayfa, 1);
         return islemRepository.gecmis(kullaniciId, kartId, bas, bit,

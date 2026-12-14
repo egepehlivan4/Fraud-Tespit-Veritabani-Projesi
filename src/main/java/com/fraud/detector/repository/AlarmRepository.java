@@ -6,7 +6,6 @@ import com.fraud.detector.model.AlarmOzet;
 import com.fraud.detector.model.BekleyenOnay;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -75,18 +74,12 @@ public class AlarmRepository {
                 alarmId);
     }
 
-    /** sp_alarm_karar kendi icinde app.kullanici_id'yi set eder ve yetki/durum kontrolu yapar. */
-    @Transactional
+    /** sp_alarm_karar yetki (ANALIST/ADMIN) ve karar kontrolunu kendisi yapar. */
     public void karar(int alarmId, int analistId, String karar) {
         jdbcTemplate.update("CALL sp_alarm_karar(?, ?, ?)", alarmId, analistId, karar);
     }
 
-    /**
-     * bildirim tablosunda alarm_id yok; liste dogrudan alarm tablosundan,
-     * musterinin kendi kartlarina ait VE hala BEKLIYOR durumunda olanlar icin
-     * cekilir. Analist alarmi once kapatirsa (durum artik BEKLIYOR degil)
-     * bu sorgu onu otomatik olarak listeden cikarir.
-     */
+    /** Musterinin kendi kartlarindaki, hala BEKLIYOR durumundaki alarmlar. */
     public List<BekleyenOnay> bekleyenler(int kullaniciId) {
         return jdbcTemplate.query("""
                 SELECT a.id, i.tarih, y.ad AS isyeri_adi, i.tutar
@@ -106,12 +99,7 @@ public class AlarmRepository {
                 kullaniciId);
     }
 
-    /**
-     * sp_musteri_teyit kendi icinde hem sahiplik+durum kontrolu yapar (eszamanli
-     * olarak analist once kapatmissa anlasilir RAISE EXCEPTION verir) hem de
-     * app.kullanici_id'yi kendisi set eder — Java'da ekstra kontrol/SET gerekmez.
-     */
-    @Transactional
+    /** sp_musteri_teyit sahiplik (IDOR) ve BEKLIYOR kontrolunu kendisi yapar. */
     public void teyitEt(int alarmId, int kullaniciId, boolean onay) {
         jdbcTemplate.update("CALL sp_musteri_teyit(?, ?, ?)", alarmId, kullaniciId, onay);
     }

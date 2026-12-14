@@ -15,16 +15,8 @@
 
 <section>
     <h2>Hızlı Senaryolar</h2>
-    <p class="bolum-alt">Bir kart seçip butona basın — işyeri/tutar/tarih senaryoya göre otomatik ayarlanır.</p>
+    <p class="bolum-alt">Bir kart seçip butona basın — işyeri/tutar/saat senaryoya göre otomatik ayarlanır. Gece ve yüksek tutar kuralları aşağıdaki serbest formla denenebilir (ör. saat 03:00, yüksek tutar).</p>
     <div class="senaryolar">
-    <form class="senaryo" method="post" th:action="@{/admin/islem-simulatoru/senaryo/gece}">
-        <div><strong>Gece</strong><p>Bugün 03:00’te 150 ₺ (henüz 03:00 olmadıysa şimdi).</p></div>
-        <select name="kartId" required aria-label="Kart">
-            <option th:each="k : ${kartlar}" th:value="${k.id()}"
-                    th:text="${k.sahip()} + ' •••• ' + ${k.son4()}"></option>
-        </select>
-        <button type="submit">Gece</button>
-    </form>
     <form class="senaryo" method="post" th:action="@{/admin/islem-simulatoru/senaryo/hiz}">
         <div><strong>Hız</strong><p>4 dakika içinde 3 işlem: 50, 60 ve 70 ₺.</p></div>
         <select name="kartId" required aria-label="Kart">
@@ -40,14 +32,6 @@
                     th:text="${k.sahip()} + ' •••• ' + ${k.son4()}"></option>
         </select>
         <button type="submit">İmkânsız Seyahat</button>
-    </form>
-    <form class="senaryo" method="post" th:action="@{/admin/islem-simulatoru/senaryo/yuksek-tutar}">
-        <div><strong>Yüksek tutar</strong><p>Kartın son işyerinde 5.000 ₺.</p></div>
-        <select name="kartId" required aria-label="Kart">
-            <option th:each="k : ${kartlar}" th:value="${k.id()}"
-                    th:text="${k.sahip()} + ' •••• ' + ${k.son4()}"></option>
-        </select>
-        <button type="submit">Yüksek Tutar</button>
     </form>
     </div>
 </section>
@@ -68,13 +52,6 @@
             </select>
         </label>
         <label>Tutar (₺) <input type="number" name="tutar" step="0.01" min="0.01" required></label>
-        <label>Cihaz
-            <select name="cihazId">
-                <option value="">Yok</option>
-                <option th:each="c : ${cihazlar}" th:value="${c.id()}" th:text="${c.tanim()}"></option>
-            </select>
-            <span class="ipucu">İsteğe bağlı.</span>
-        </label>
         <label>Saat
             <input type="time" name="saat" th:max="${suAnSaat}">
             <span class="ipucu">Tarih her zaman bugün (<span th:text="${#temporals.format(bugun, 'dd MMM yyyy')}"></span>).

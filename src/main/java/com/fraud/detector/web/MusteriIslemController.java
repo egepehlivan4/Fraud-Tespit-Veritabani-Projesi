@@ -30,13 +30,6 @@ public class MusteriIslemController {
         this.isyeriService = isyeriService;
     }
 
-    @GetMapping("/kartlarim")
-    public String kartlarim(Model model, @AuthenticationPrincipal AppUserPrincipal kullanici) {
-        model.addAttribute("hesaplar", musteriIslemService.hesaplarim(kullanici.getId()));
-        model.addAttribute("kartlar", musteriIslemService.kartlarim(kullanici.getId()));
-        return "musteri/kartlarim";
-    }
-
     @GetMapping("/harcama-yap")
     public String harcamaYapForm(Model model, @AuthenticationPrincipal AppUserPrincipal kullanici) {
         model.addAttribute("kartlar", musteriIslemService.kartlarim(kullanici.getId()));
