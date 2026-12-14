@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.servlet.ModelAndView;
 
 /**
- * CRUD ekranlarinda (Asama 3/4) FK ihlali, benzersizlik ihlali ya da
+ * CRUD ekranlarinda FK ihlali, benzersizlik ihlali ya da
  * trigger/procedure'den gelen RAISE EXCEPTION hatalarini yakalayip
  * kullaniciya anlasilir bir mesaj gosterir.
  */

@@ -3,6 +3,8 @@ package com.fraud.detector.service;
 import com.fraud.detector.common.IsKuraliIhlaliException;
 import com.fraud.detector.model.Kullanici;
 import com.fraud.detector.model.Rol;
+import com.fraud.detector.repository.HesapRepository;
+import com.fraud.detector.repository.KartRepository;
 import com.fraud.detector.repository.KullaniciRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -17,10 +19,15 @@ import java.util.Optional;
 public class KullaniciService {
 
     private final KullaniciRepository kullaniciRepository;
+    private final HesapRepository hesapRepository;
+    private final KartRepository kartRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public KullaniciService(KullaniciRepository kullaniciRepository, PasswordEncoder passwordEncoder) {
+    public KullaniciService(KullaniciRepository kullaniciRepository, HesapRepository hesapRepository,
+                            KartRepository kartRepository, PasswordEncoder passwordEncoder) {
         this.kullaniciRepository = kullaniciRepository;
+        this.hesapRepository = hesapRepository;
+        this.kartRepository = kartRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -48,8 +55,8 @@ public class KullaniciService {
 
         if ("MUSTERI".equals(rol.ad())) {
             BigDecimal bakiye = baslangicBakiye == null ? BigDecimal.ZERO : baslangicBakiye;
-            int hesapId = kullaniciRepository.hesapAc(yeniId, bakiye);
-            kullaniciRepository.kartAc(hesapId);
+            int hesapId = hesapRepository.ekle(yeniId, bakiye);
+            kartRepository.ekle(hesapId);
         }
     }
 
