@@ -7,9 +7,14 @@ scripts/demo-reset.sh
 mvn spring-boot:run
 ```
 
-Tarayıcıda `http://localhost:8080/login`. Üç tarayıcı profili (veya gizli
-pencere) açarsanız aynı anda müşteri / analist / admin olarak giriş
-yapabilirsiniz. Tüm şifreler **1234**.
+Tarayıcıda `http://localhost:8080/login`. Üç rol için **üç ayrı tarayıcı**
+kullanın (ör. müşteri Safari'de, analist Chrome'da, admin Firefox'ta).
+Aynı tarayıcının sekmeleri ve gizli pencereleri oturum çerezini paylaşır;
+birinde giriş yapınca diğerindeki oturum değişir. Tüm şifreler **1234**.
+
+**Saat notu:** Demo 00:00–05:59 arasında yapılırsa GECE kuralı her işleme
++20 ekler: aşağıdaki puanlar 20 artar (2. adım 125, 6. adım 50) ve normal
+harcamalar da puan alır.
 
 | Kullanıcı | Rol |
 |---|---|
@@ -46,7 +51,6 @@ bakar).
   - **Kısa sürede çok işlem (+30):** son 10 dakikada 3 işlem var (1. adımdaki 35 ₺ + 80 ₺ + 90 ₺).
     1. adımdan bu yana 10 dakikadan fazla geçtiyse yalnız 2 işlem kalır, HIZ tetiklenmez, puan **75** olur.
   - Toplam puan alarm eşiğini (**60**, `ayar` tablosu) geçtiği için `trg_islem_risk` alarm açtı.
-  - Demo 00:00–05:59 arasında yapılırsa GECE kuralı da (+20) eklenir.
 
 ## 3) Müşteri — "Ben yapmadım" (Ayşe)
 
@@ -75,6 +79,7 @@ bakar).
 - "Hız" kutusunda kart **Mehmet Kaya •••• 2222** → "Hız (3 işlem)"
 - Beklenen: *"… Risk puanı: 30. Tetiklenen kurallar: Kısa sürede çok işlem (+30). Alarm açılmadı."*
 - Göster: kural puan verdi ama toplam (30) alarm eşiğinin (60) altında, alarm açılmadı.
+  (Gece yapılırsa GECE +20 ile 50 olur; yine eşiğin altında.)
 
 ## 7) Analist — alarmı inceler ve FRAUD der
 

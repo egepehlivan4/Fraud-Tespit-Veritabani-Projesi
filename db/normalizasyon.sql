@@ -113,6 +113,9 @@ INSERT INTO islem_kural_1nf VALUES
 --    islem_kural_1nf'in anahtarı (islem_id, kural_kod) bileşik.
 --    kural_adi yalnızca kural_kod'a bağlı (anahtarın bir parçasına) →
 --    kural bilgileri "kural" tablosuna, ihlaller "kural_ihlal" tablosuna.
+--    (kural_kod → kural_adi bu düz tablodaki veride geçerlidir. Asıl şemada
+--    aynı kodla kademeli kurallar tanımlanabildiği için kural kendi id'siyle
+--    tanımlanır; bkz. BCNF adımı.)
 --    puan ihlal satırında kalır: admin kuralın puanını sonradan
 --    değiştirebildiği için o işlemde verilen puan ayrıca saklanmalı.
 -- =====================================================================

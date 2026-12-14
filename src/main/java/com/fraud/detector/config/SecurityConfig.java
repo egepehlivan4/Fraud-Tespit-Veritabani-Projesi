@@ -16,8 +16,8 @@ public class SecurityConfig {
     /**
      * Seed veride sifreler "{noop}1234" seklinde duz metin olarak hazir (db/fraud_db.sql).
      * DelegatingPasswordEncoder bu onek sayesinde onlari degistirmeden dogrular;
-     * yeni eklenen/guncellenen kullanicilarin sifreleri ileride "{bcrypt}" oneki ile
-     * hashlenerek kaydedilecek. Sema/seed veriye dokunulmuyor.
+     * admin panelinden eklenen/guncellenen sifreler ise "{bcrypt}" oneki ile
+     * hashlenerek saklanir (KullaniciService).
      */
     @Bean
     public PasswordEncoder passwordEncoder() {

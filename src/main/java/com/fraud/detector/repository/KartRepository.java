@@ -10,15 +10,14 @@ import java.util.List;
 @Repository
 public class KartRepository {
 
-    /** Kart + hesap IBAN'i + sahibi; kart listelerinin ortak basi. */
+    /** Kart + sahibinin adi (kart → hesap → kullanici); kart listelerinin ortak basi. */
     private static final String TEMEL_SORGU = """
-            SELECT k.id, k.hesap_id, h.iban, u.ad_soyad AS sahip, k.son4, k.durum, k.olusturma
+            SELECT k.id, u.ad_soyad AS sahip, k.son4, k.durum
             FROM kart k JOIN hesap h ON h.id = k.hesap_id JOIN kullanici u ON u.id = h.kullanici_id
             """;
 
     private static final RowMapper<Kart> KART = (rs, n) -> new Kart(
-            rs.getInt("id"), rs.getInt("hesap_id"), rs.getString("iban"), rs.getString("sahip"),
-            rs.getString("son4"), rs.getString("durum"), rs.getTimestamp("olusturma").toLocalDateTime());
+            rs.getInt("id"), rs.getString("sahip"), rs.getString("son4"), rs.getString("durum"));
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -34,5 +33,11 @@ public class KartRepository {
     /** Tum kartlar (admin islem simulatoru). */
     public List<Kart> listele() {
         return jdbcTemplate.query(TEMEL_SORGU + " ORDER BY k.id", KART);
+    }
+
+    /** Yeni musterinin hesabina kart acar; son 4 hane hesap id'sinden uretilir (demo). */
+    public void ekle(int hesapId) {
+        jdbcTemplate.update("INSERT INTO kart(hesap_id, son4) VALUES (?, ?)",
+                hesapId, String.format("%04d", hesapId % 10000));
     }
 }

@@ -6,7 +6,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,15 +14,13 @@ public class KullaniciRepository {
 
     /** Kullanici + rol adi; listeleme ve tek kayit sorgularinin ortak basi. */
     private static final String TEMEL_SORGU = """
-            SELECT k.id, k.ad_soyad, k.email, k.sifre_hash, k.rol_id, r.ad AS rol_adi,
-                   k.aktif, k.olusturma
+            SELECT k.id, k.ad_soyad, k.email, k.rol_id, r.ad AS rol_adi, k.aktif
             FROM kullanici k JOIN rol r ON r.id = k.rol_id
             """;
 
     private static final RowMapper<Kullanici> KULLANICI = (rs, n) -> new Kullanici(
             rs.getInt("id"), rs.getString("ad_soyad"), rs.getString("email"),
-            rs.getString("sifre_hash"), rs.getInt("rol_id"), rs.getString("rol_adi"),
-            rs.getBoolean("aktif"), rs.getTimestamp("olusturma").toLocalDateTime());
+            rs.getInt("rol_id"), rs.getString("rol_adi"), rs.getBoolean("aktif"));
 
     private final JdbcTemplate jdbcTemplate;
 
@@ -53,20 +50,6 @@ public class KullaniciRepository {
         return jdbcTemplate.queryForObject(
                 "INSERT INTO kullanici(ad_soyad, email, sifre_hash, rol_id) VALUES (?, ?, ?, ?) RETURNING id",
                 Integer.class, adSoyad, email, sifreHash, rolId);
-    }
-
-    /** Yeni MUSTERI icin hesap acar, hesap id'sini doner. IBAN kullanici id'sinden uretilir. */
-    public int hesapAc(int kullaniciId, BigDecimal bakiye) {
-        String iban = "TR" + String.format("%024d", kullaniciId);
-        return jdbcTemplate.queryForObject(
-                "INSERT INTO hesap(kullanici_id, iban, bakiye) VALUES (?, ?, ?) RETURNING id",
-                Integer.class, kullaniciId, iban, bakiye);
-    }
-
-    /** Hesaba kart acar; son 4 hane hesap id'sinden uretilir (demo). */
-    public void kartAc(int hesapId) {
-        jdbcTemplate.update("INSERT INTO kart(hesap_id, son4) VALUES (?, ?)",
-                hesapId, String.format("%04d", hesapId % 10000));
     }
 
     /** Yeni sifre bos (null) ise mevcut sifre korunur. */
