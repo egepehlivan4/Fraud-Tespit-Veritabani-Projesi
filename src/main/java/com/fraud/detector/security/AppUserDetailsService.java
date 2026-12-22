@@ -26,7 +26,7 @@ public class AppUserDetailsService implements UserDetailsService {
         String sql = """
                 SELECT k.id, k.ad_soyad, k.email, k.sifre_hash, k.aktif, r.ad AS rol_adi
                 FROM kullanici k JOIN rol r ON r.id = k.rol_id
-                WHERE k.email = ?
+                WHERE lower(k.email) = lower(?)   -- kullanici_email_uk ile aynı ifade
                 """;
 
         List<AppUserPrincipal> sonuc = jdbcTemplate.query(sql, (rs, rowNum) ->

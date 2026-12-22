@@ -151,6 +151,15 @@ class CrudTest {
     }
 
     @Test
+    void yalnizBuyukKucukHarfiFarkliEmailReddedilir() {
+        // ayse@demo.com demo verisinde var; kullanici_email_uk lower(email) uzerinde benzersiz
+        assertThatThrownBy(() -> kullaniciService.ekle("Kopya", "AYSE@demo.com", "1234", ANALIST_ROL_ID, null))
+                .isInstanceOfSatisfying(DataAccessException.class, e ->
+                        assertThat(VeriHatasiCozumleyici.anlasilirMesaj(e))
+                                .isEqualTo("Bu değer zaten kullanılıyor, benzersiz olmalı."));
+    }
+
+    @Test
     void alarmEsigiSifirOlamaz() {
         assertThatThrownBy(() -> kuralService.alarmEsikGuncelle(BigDecimal.ZERO))
                 .isInstanceOf(DataIntegrityViolationException.class);

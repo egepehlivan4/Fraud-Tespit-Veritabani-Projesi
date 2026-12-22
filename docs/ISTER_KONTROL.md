@@ -1,7 +1,7 @@
 # İster Kontrolü — BMT-311 Fraud Tespit Sistemi
 
 Her ister için: nasıl sağlandığı ve kanıtı (dosya / ekran / test).
-`scripts/demo-reset.sh` sonrası `mvn test` → 6 test sınıfı, 44 test, 0 hata.
+`scripts/demo-reset.sh` sonrası `mvn test` → 6 test sınıfı, 45 test, 0 hata.
 
 ## Özet tablo
 
@@ -22,7 +22,7 @@ Her ister için: nasıl sağlandığı ve kanıtı (dosya / ekran / test).
 
 | Nesne | Ekle | Listele | Güncelle | Sil |
 |---|---|---|---|---|
-| Kullanıcı | Kullanıcılar → "Yeni kullanıcı" (`/admin/kullanicilar/yeni`). MUSTERI ise hesabı (formdaki başlangıç bakiyesiyle) ve bir kartı aynı transaction'da açılır (`KullaniciService.ekle`). | `/admin/kullanicilar` (rol ve aktif/pasif filtresi) | "Düzenle"; şifre boş bırakılırsa eskisi kalır; müşteri rolü sonradan değiştirilemez (hesap/kart yalnız eklenirken açılır) | "Sil": önce `DELETE`; işlem ya da alarm kararı kaydı varsa FK hatası yakalanır ve kullanıcı **pasif** yapılır (`KullaniciService.sil`). Kendi hesabını silemez. |
+| Kullanıcı | Kullanıcılar → "Yeni kullanıcı" (`/admin/kullanicilar/yeni`). MUSTERI ise hesabı (formdaki başlangıç bakiyesiyle) ve bir kartı aynı transaction'da açılır (`KullaniciService.ekle`). E-posta büyük/küçük harf farkı gözetmeden benzersiz (`kullanici_email_uk`, `lower(email)`). | `/admin/kullanicilar` (rol ve aktif/pasif filtresi) | "Düzenle"; şifre boş bırakılırsa eskisi kalır; müşteri rolü sonradan değiştirilemez (hesap/kart yalnız eklenirken açılır) | "Sil": önce `DELETE`; işlem ya da alarm kararı kaydı varsa FK hatası yakalanır ve kullanıcı **pasif** yapılır (`KullaniciService.sil`). Kendi hesabını silemez. |
 | İşyeri | `/admin/isyeriler/yeni` | `/admin/isyeriler` | "Düzenle" | "Sil": işlemi olan işyeri FK nedeniyle silinmez; "İşlem yapılamadı: bu kayıt başka bir tabloda kullanılıyor…" mesajı (`VeriHatasiCozumleyici`) |
 | Kural | `/admin/kurallar/yeni` (5 kural tipinden biri) | `/admin/kurallar` (+ alarm eşiği formu, `ayar` tablosu) | "Düzenle": ad, puan, eşik, aktif | "Sil": `kural_ihlal` kaydı varsa **pasif** yapılır, yoksa silinir (`KuralService.sil`) |
 
@@ -81,7 +81,7 @@ Giriş sonrası `RoleBasedSuccessHandler` rolün ana sayfasına yönlendirir. Ya
 
 ## Doğrulama
 
-- `scripts/demo-reset.sh` → `mvn test`: 44 test geçer (`RegresyonSenaryoTest` 18, `CrudTest` 14, `RolYetkiTest` 5,
+- `scripts/demo-reset.sh` → `mvn test`: 45 test geçer (`RegresyonSenaryoTest` 18, `CrudTest` 15, `RolYetkiTest` 5,
   `VeriHatasiCozumleyiciTest` 3, `MusteriIslemServiceTest` 2, `AdminSimulatorServiceTest` 2).
 - `psql -d frauddb -f db/demo_test.sql`: arayüz akışının SQL hâli (sonunda ROLLBACK). Ayşe'nin kartı AKTIF olmalı:
   `scripts/demo-reset.sh`'tan sonra, arayüz demosundan önce çalıştırın.
