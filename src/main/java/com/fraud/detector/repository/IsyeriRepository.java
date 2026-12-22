@@ -55,13 +55,14 @@ public class IsyeriRepository {
                 ad, kategoriId, sehirId);
     }
 
-    public void guncelle(int id, String ad, int kategoriId, int sehirId) {
-        jdbcTemplate.update("UPDATE isyeri SET ad = ?, kategori_id = ?, sehir_id = ? WHERE id = ?",
+    /** @return guncellenen satir sayisi (0: boyle bir isyeri yok) */
+    public int guncelle(int id, String ad, int kategoriId, int sehirId) {
+        return jdbcTemplate.update("UPDATE isyeri SET ad = ?, kategori_id = ?, sehir_id = ? WHERE id = ?",
                 ad, kategoriId, sehirId, id);
     }
 
-    /** Islemi olan isyeri FK hatasi (23503) verir; controller anlasilir mesaj gosterir. */
-    public void sil(int id) {
-        jdbcTemplate.update("DELETE FROM isyeri WHERE id = ?", id);
+    /** Islemi olan isyeri FK hatasi (23503) verir. @return silinen satir sayisi (0: yok) */
+    public int sil(int id) {
+        return jdbcTemplate.update("DELETE FROM isyeri WHERE id = ?", id);
     }
 }

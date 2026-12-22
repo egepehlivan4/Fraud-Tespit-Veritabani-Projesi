@@ -20,7 +20,8 @@ CREATE TABLE rol (
 
 CREATE TABLE kullanici (
     id          SERIAL PRIMARY KEY,
-    ad_soyad    VARCHAR(100) NOT NULL,
+    ad_soyad    VARCHAR(100) NOT NULL
+                CONSTRAINT kullanici_ad_bos_olamaz CHECK (btrim(ad_soyad) <> ''),
     email       VARCHAR(120) NOT NULL UNIQUE,
     sifre_hash  VARCHAR(100) NOT NULL,
     rol_id      INT NOT NULL REFERENCES rol(id),
@@ -42,7 +43,8 @@ CREATE TABLE kategori (
 
 CREATE TABLE isyeri (
     id           SERIAL PRIMARY KEY,
-    ad           VARCHAR(100) NOT NULL,
+    ad           VARCHAR(100) NOT NULL
+                 CONSTRAINT isyeri_ad_bos_olamaz CHECK (btrim(ad) <> ''),
     kategori_id  INT NOT NULL REFERENCES kategori(id),
     sehir_id     INT NOT NULL REFERENCES sehir(id)
 );
@@ -82,7 +84,8 @@ CREATE TABLE kural (
     id     SERIAL PRIMARY KEY,
     kod    VARCHAR(30) NOT NULL
            CHECK (kod IN ('GECE', 'YUKSEK_TUTAR', 'YENI_ISYERI', 'HIZ', 'IMKANSIZ_SEYAHAT')),
-    ad     VARCHAR(100) NOT NULL,
+    ad     VARCHAR(100) NOT NULL
+           CONSTRAINT kural_ad_bos_olamaz CHECK (btrim(ad) <> ''),
     puan   INT NOT NULL CHECK (puan BETWEEN 0 AND 100),
     esik   NUMERIC(10,2),                      -- kurala göre anlamı değişir
     aktif  BOOLEAN NOT NULL DEFAULT TRUE
@@ -91,7 +94,7 @@ CREATE TABLE kural (
 -- Genel ayarlar (ör. alarm eşiği)
 CREATE TABLE ayar (
     anahtar  VARCHAR(30) PRIMARY KEY,
-    deger    NUMERIC(10,2) NOT NULL
+    deger    NUMERIC(10,2) NOT NULL CHECK (deger > 0)   -- 0 olursa her işlem alarm açar
 );
 
 -- Bir işlemde hangi kural kaç puan verdi (alarmın nedeni)

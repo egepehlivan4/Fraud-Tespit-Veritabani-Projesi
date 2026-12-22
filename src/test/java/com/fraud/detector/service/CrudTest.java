@@ -1,8 +1,11 @@
 package com.fraud.detector.service;
 
+import com.fraud.detector.common.IsKuraliIhlaliException;
+import com.fraud.detector.common.VeriHatasiCozumleyici;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Propagation;
@@ -135,5 +138,42 @@ class CrudTest {
     void alarmEsigiGuncellenir() {
         kuralService.alarmEsikGuncelle(new BigDecimal("75"));
         assertThat(kuralService.alarmEsikGetir()).isEqualByComparingTo("75");
+    }
+
+    // ---------- gecersiz girisler (v2.2) ----------
+    // Her test tek bir hata uretir; hata transaction'i "aborted" yapsa da test sonunda ROLLBACK olur.
+
+    @Test
+    void yalnizBosluktanOlusanIsyeriAdiReddedilir() {
+        assertThatThrownBy(() -> isyeriService.ekle("   ", 1, 1))
+                .isInstanceOfSatisfying(DataAccessException.class, e ->
+                        assertThat(VeriHatasiCozumleyici.anlasilirMesaj(e)).isEqualTo("Ad boş bırakılamaz."));
+    }
+
+    @Test
+    void alarmEsigiSifirOlamaz() {
+        assertThatThrownBy(() -> kuralService.alarmEsikGuncelle(BigDecimal.ZERO))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void esikGerekenKuralinEsigiBosBirakilamaz() {
+        int hizId = jdbc.queryForObject("SELECT id FROM kural WHERE kod = 'HIZ'", Integer.class);
+        assertThatThrownBy(() -> kuralService.guncelle(hizId, "Kısa sürede çok işlem", 30, null, true))
+                .isInstanceOf(IsKuraliIhlaliException.class).hasMessageContaining("eşik");
+    }
+
+    @Test
+    void olmayanIsyeriSilinmekIstenirseBulunamadiDer() {
+        assertThatThrownBy(() -> isyeriService.sil(99999))
+                .isInstanceOf(IsKuraliIhlaliException.class).hasMessage("İşyeri bulunamadı.");
+    }
+
+    @Test
+    void musteriRoluSonradanDegistirilemez() {
+        int ayse = kullaniciId("ayse@demo.com");
+        assertThatThrownBy(() -> kullaniciService.guncelle(ayse, "Ayşe Yılmaz", "ayse@demo.com",
+                ANALIST_ROL_ID, true, null, ADMIN_ID))
+                .isInstanceOf(IsKuraliIhlaliException.class).hasMessageContaining("Müşteri rolü");
     }
 }

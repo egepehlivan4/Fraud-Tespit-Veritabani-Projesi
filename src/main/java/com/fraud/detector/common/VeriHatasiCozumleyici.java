@@ -7,7 +7,7 @@ import java.sql.SQLException;
 /**
  * PostgreSQL hatalarini (FK ihlali, benzersizlik ihlali, trigger/procedure
  * icindeki RAISE EXCEPTION) kullaniciya gosterilecek anlasilir Turkce
- * mesaja cevirir. SQLSTATE kodlari icin: 23503 = foreign key ihlali,
+ * mesaja cevirir. SQLSTATE kodlari icin: 23503 = foreign key ihlali, 22001 = deger cok uzun, 23514 = CHECK ihlali,
  * 23505 = unique ihlali, P0001 = PL/pgSQL RAISE EXCEPTION (bu durumda
  * mesaj zaten Turkce/anlasilir oldugu icin oldugu gibi gosterilir).
  */
@@ -22,9 +22,14 @@ public final class VeriHatasiCozumleyici {
             return "Beklenmeyen bir veritabanı hatası oluştu: " + ex.getMostSpecificCause().getMessage();
         }
         return switch (sqlEx.getSQLState()) {
-            case "23503" -> "Bu kayıt başka bir tabloda kullanıldığı için silinemiyor veya değiştirilemiyor.";
+            // ekleme (secilen kategori/sehir yok) ve silme (kayit kullaniliyor) icin ortak mesaj
+            case "23503" -> "İşlem yapılamadı: bu kayıt başka bir tabloda kullanılıyor ya da seçilen bağlantılı kayıt yok.";
             case "23505" -> "Bu değer zaten kullanılıyor, benzersiz olmalı.";
-            case "23514" -> "Girilen değer izin verilen aralığın/listenin dışında.";
+            // *_ad_bos_olamaz: fraud_db.sql'deki CHECK (btrim(ad) <> '') kisitlari
+            case "23514" -> String.valueOf(sqlEx.getMessage()).contains("_ad_bos_olamaz")
+                    ? "Ad boş bırakılamaz."
+                    : "Girilen değer izin verilen aralığın/listenin dışında.";
+            case "22001" -> "Girilen değer çok uzun.";
             case "P0001" -> ilkSatirTemiz(sqlEx.getMessage());
             default -> "Veritabanı hatası: " + sqlEx.getMessage();
         };

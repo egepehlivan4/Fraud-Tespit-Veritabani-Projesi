@@ -34,7 +34,7 @@ class VeriHatasiCozumleyiciTest {
                         "Test Isyeri", 99999, 1));
 
         String mesaj = VeriHatasiCozumleyici.anlasilirMesaj(ex);
-        assertThat(mesaj).contains("kullanıldığı için silinemiyor");
+        assertThat(mesaj).contains("başka bir tabloda kullanılıyor");
     }
 
     @Test

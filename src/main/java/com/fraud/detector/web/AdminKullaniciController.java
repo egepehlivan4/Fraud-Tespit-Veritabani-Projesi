@@ -104,7 +104,7 @@ public class AdminKullaniciController {
             boolean tamamenSilindi = kullaniciService.sil(id, aktifKullanici.getId());
             ra.addFlashAttribute("bilgi", tamamenSilindi
                     ? "Kullanıcı tamamen silindi."
-                    : "Bu kullanıcının işlem geçmişi olduğu için silinemedi; pasif duruma alındı.");
+                    : "Bu kullanıcının geçmiş kayıtları (işlem ya da alarm kararı) olduğu için silinemedi; pasif duruma alındı.");
         } catch (IsKuraliIhlaliException e) {
             ra.addFlashAttribute("hata", e.getMessage());
         }

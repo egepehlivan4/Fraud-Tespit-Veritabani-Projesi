@@ -12,7 +12,7 @@
 </div>
 
 <form class="form" method="post" th:action="@{/admin/kullanicilar/{id}(id=${kullanici.id()})}">
-    <label>Ad Soyad <input type="text" name="adSoyad" th:value="${kullanici.adSoyad()}" required></label>
+    <label>Ad Soyad <input type="text" name="adSoyad" th:value="${kullanici.adSoyad()}" required pattern=".*\S.*" title="Boş bırakılamaz"></label>
     <label>Email <input type="email" name="email" th:value="${kullanici.email()}" required></label>
     <label>Rol
         <select name="rolId" required>

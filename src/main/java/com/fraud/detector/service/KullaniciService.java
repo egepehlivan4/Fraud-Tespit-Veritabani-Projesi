@@ -49,8 +49,11 @@ public class KullaniciService {
      */
     @Transactional
     public void ekle(String adSoyad, String email, String sifreDuz, int rolId, BigDecimal baslangicBakiye) {
-        Rol rol = roller().stream().filter(r -> r.id() == rolId).findFirst()
-                .orElseThrow(() -> new IsKuraliIhlaliException("Geçersiz rol seçildi."));
+        Rol rol = rolBul(rolId);
+        emailKontrol(email);
+        if (sifreDuz == null || sifreDuz.isBlank()) {
+            throw new IsKuraliIhlaliException("Şifre boş olamaz.");
+        }
         int yeniId = kullaniciRepository.ekle(adSoyad, email, passwordEncoder.encode(sifreDuz), rolId);
 
         if ("MUSTERI".equals(rol.ad())) {
@@ -65,6 +68,15 @@ public class KullaniciService {
         if (id == aktifKullaniciId && !aktif) {
             throw new IsKuraliIhlaliException("Kendi hesabınızı pasif yapamazsınız.");
         }
+        Kullanici eski = bul(id).orElseThrow(() -> new IsKuraliIhlaliException("Kullanıcı bulunamadı."));
+        // Hesap ve kart yalniz eklenirken acilir: musteri olmayan biri sonradan musteri
+        // yapilirsa kartsiz kalir, musteri baska role gecerse karti sahipsiz kalir.
+        boolean eskiMusteri = "MUSTERI".equals(eski.rolAdi());
+        boolean yeniMusteri = "MUSTERI".equals(rolBul(rolId).ad());
+        if (eskiMusteri != yeniMusteri) {
+            throw new IsKuraliIhlaliException("Müşteri rolü sonradan değiştirilemez; yeni kullanıcı ekleyin.");
+        }
+        emailKontrol(email);
         String yeniSifreHash = (yeniSifreDuzYaDaBos == null || yeniSifreDuzYaDaBos.isBlank())
                 ? null
                 : passwordEncoder.encode(yeniSifreDuzYaDaBos);
@@ -82,11 +94,25 @@ public class KullaniciService {
             throw new IsKuraliIhlaliException("Kendi hesabınızı silemezsiniz.");
         }
         try {
-            kullaniciRepository.kalicaSil(id);
+            if (kullaniciRepository.kalicaSil(id) == 0) {
+                throw new IsKuraliIhlaliException("Kullanıcı bulunamadı.");
+            }
             return true;
         } catch (DataIntegrityViolationException e) {
             kullaniciRepository.pasifYap(id);
             return false;
+        }
+    }
+
+    private Rol rolBul(int rolId) {
+        return roller().stream().filter(r -> r.id() == rolId).findFirst()
+                .orElseThrow(() -> new IsKuraliIhlaliException("Geçersiz rol seçildi."));
+    }
+
+    /** Tarayicidaki type="email" kontrolunun sunucu tarafi karsiligi (basit bicim kontrolu). */
+    private void emailKontrol(String email) {
+        if (email == null || !email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+            throw new IsKuraliIhlaliException("Geçerli bir e-posta adresi girin.");
         }
     }
 }

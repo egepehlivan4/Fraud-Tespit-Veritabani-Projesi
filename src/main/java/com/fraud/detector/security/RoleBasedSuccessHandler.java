@@ -18,6 +18,11 @@ public class RoleBasedSuccessHandler implements AuthenticationSuccessHandler {
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
                                          Authentication authentication) throws IOException, ServletException {
+        response.sendRedirect(hedefSayfa(authentication));
+    }
+
+    /** Rolun ana sayfasi; giris sonrasi ve "/" adresi (LoginController) ayni eslemeyi kullanir. */
+    public static String hedefSayfa(Authentication authentication) {
         String hedef = "/login";
         for (GrantedAuthority yetki : authentication.getAuthorities()) {
             switch (yetki.getAuthority()) {
@@ -27,6 +32,6 @@ public class RoleBasedSuccessHandler implements AuthenticationSuccessHandler {
                 default -> { /* bilinmeyen rol - yonlendirme degismez */ }
             }
         }
-        response.sendRedirect(hedef);
+        return hedef;
     }
 }

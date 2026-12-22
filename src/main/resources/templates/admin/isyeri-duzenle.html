@@ -12,7 +12,7 @@
 </div>
 
 <form class="form" method="post" th:action="@{/admin/isyeriler/{id}(id=${isyeri.id()})}">
-    <label>Ad <input type="text" name="ad" th:value="${isyeri.ad()}" required></label>
+    <label>Ad <input type="text" name="ad" th:value="${isyeri.ad()}" required pattern=".*\S.*" title="Boş bırakılamaz"></label>
     <label>Kategori
         <select name="kategoriId" required>
             <option th:each="k : ${kategoriler}" th:value="${k.id()}" th:text="${k.ad()}"
