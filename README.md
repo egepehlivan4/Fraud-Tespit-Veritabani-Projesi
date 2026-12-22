@@ -10,6 +10,9 @@ Thymeleaf arayüzü bunları çağırır, mantığı tekrar yazmaz.
 
 ## Kurulum
 
+**Ön koşullar:** JDK 21 (veya üstü), Maven 3.9+, PostgreSQL 16.
+Kontrol: `java -version`, `mvn -v`, `psql --version`.
+
 ```bash
 # PostgreSQL (zaten kuruluysa atlayın)
 brew install postgresql@16
@@ -37,6 +40,11 @@ kullanıcınızla (`whoami`) çalıştırır. Başka bir makinede veya kullanıc
 DB_USERNAME=postgres DB_PASSWORD=sifre mvn spring-boot:run
 DB_KULLANICI=postgres scripts/demo-reset.sh
 ```
+
+> **Önemli:** `mvn test`'ten ve demodan önce her zaman `scripts/demo-reset.sh`
+> çalıştırın. Testler ve DEMO.md'deki sayılar temiz demo verisini bekler; demo
+> oynandıktan sonra reset yapılmazsa (ör. Ayşe'nin kartı BLOKE kalır) testlerin
+> bir kısmı düşer.
 
 ## Veriyi sıfırlama
 
@@ -83,9 +91,11 @@ danışın (bkz. `CLAUDE.md`).
 ## Testler
 
 ```bash
+scripts/demo-reset.sh   # önce: testler temiz demo verisi bekler
 mvn test
 ```
 
 Testler gerçek `frauddb` veritabanına karşı çalışır, `@Transactional`
 olduğu için her test sonunda otomatik rollback olur — demo verisini
-etkilemez.
+etkilemez. Ama temiz veri **bekler**: demodan sonra reset yapmadan
+çalıştırılırsa bir kısmı düşer.

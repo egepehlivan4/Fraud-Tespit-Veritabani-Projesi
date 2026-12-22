@@ -41,6 +41,7 @@ CREATE TABLE kategori (
     ad  VARCHAR(50) NOT NULL UNIQUE           -- Market, Elektronik, Kuyumcu...
 );
 
+-- ad benzersiz değil: iki şube aynı adı taşıyabilir, işyerini id tanımlar.
 CREATE TABLE isyeri (
     id           SERIAL PRIMARY KEY,
     ad           VARCHAR(100) NOT NULL
@@ -109,7 +110,9 @@ CREATE TABLE kural_ihlal (
 CREATE TABLE alarm (
     id             SERIAL PRIMARY KEY,
     islem_id       BIGINT NOT NULL UNIQUE REFERENCES islem(id) ON DELETE CASCADE,
-    toplam_puan    INT NOT NULL,               -- bilinçli denormalizasyon (normalizasyon.sql)
+    toplam_puan    INT NOT NULL,               -- bilinçli denormalizasyon: SUM(kural_ihlal.puan);
+                                               -- alarm listesi puana göre sıralandığı için hazır tutulur
+                                               -- (her satırda JOIN + SUM yapmamak için, normalizasyon.sql)
     durum          VARCHAR(10) NOT NULL DEFAULT 'BEKLIYOR'
                    CHECK (durum IN ('BEKLIYOR','FRAUD','TEMIZ')),
     musteri_teyit  BOOLEAN,                    -- NULL: müşteri cevap vermedi
