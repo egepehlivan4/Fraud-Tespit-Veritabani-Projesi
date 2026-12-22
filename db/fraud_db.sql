@@ -22,12 +22,15 @@ CREATE TABLE kullanici (
     id          SERIAL PRIMARY KEY,
     ad_soyad    VARCHAR(100) NOT NULL
                 CONSTRAINT kullanici_ad_bos_olamaz CHECK (btrim(ad_soyad) <> ''),
-    email       VARCHAR(120) NOT NULL UNIQUE,
+    email       VARCHAR(120) NOT NULL,
     sifre_hash  VARCHAR(100) NOT NULL,
     rol_id      INT NOT NULL REFERENCES rol(id),
     aktif       BOOLEAN NOT NULL DEFAULT TRUE,
     olusturma   TIMESTAMP NOT NULL DEFAULT NOW()
 );
+-- E-posta büyük/küçük harf farkı gözetmeden benzersiz (AYSE@demo.com = ayse@demo.com).
+-- Eski UNIQUE(email) kısıtının yerine geçer; girişteki lower() aramasını da hızlandırır.
+CREATE UNIQUE INDEX kullanici_email_uk ON kullanici (lower(email));
 
 CREATE TABLE sehir (
     id      SERIAL PRIMARY KEY,

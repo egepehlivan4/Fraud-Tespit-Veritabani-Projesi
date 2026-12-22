@@ -41,7 +41,7 @@ tarih arayüzden (curl, yukarıdaki yöntemle) yeniden oynandı. DEMO 9–12 ve 
 | H-6 pasif kullanıcı | KISMEN | Giriş → `/login?pasif`, "Hesabınız pasif durumda. Yöneticiye başvurun." Açık oturumun sürmesi düzeltilmedi, DEMO.md 9'da yazılı. Not: Spring Security pasifliği şifreden önce kontrol eder; pasif hesapta şifre yanlış olsa da bu mesaj çıkar (hesabın pasif olduğu şifresiz öğrenilebilir; demo için bilinçli, `SecurityConfig` yorumunda yazılı) |
 | H-7 Whitelabel | DÜZELDİ | Girişli `/` → rolün ana sayfası. `?bas=abc` (İşlemlerim ve Raporlar) → 400 "Sayfa bulunamadı veya istek geçersiz" (`@DateTimeFormat` ile bağlama; önceki koşuda 500'dü). `?sayfa=abc` ve `/yok` → aynı 4xx sayfası (`error/4xx.html`, `5xx.html`). Geçerli tarih filtresi ve sayfalama bağlantısı çalışıyor |
 | H-8 mesajlar | DÜZELDİ | Kategori 99 ve Kızılay Market silme → "İşlem yapılamadı: bu kayıt başka bir tabloda kullanılıyor ya da seçilen bağlantılı kayıt yok." 150 karakter ad → "Girilen değer çok uzun." Karar vermiş analist → "…geçmiş kayıtları (işlem ya da alarm kararı)…" |
-| H-9 e-posta büyük/küçük harf | **AÇIK** (şema değişikliği, onay bekliyor) | `UNIQUE (lower(email))` + girişte `lower()` |
+| H-9 e-posta büyük/küçük harf | DÜZELDİ (v2.3) | `UNIQUE(email)` kısıtı kaldırıldı, yerine `kullanici_email_uk` = `UNIQUE INDEX … (lower(email))` (tek benzersizlik kuralı). Giriş `lower(k.email) = lower(?)` arar. Ölçüldü: `Ayse@Demo.com` ekleme → "Bu değer zaten kullanılıyor, benzersiz olmalı."; `AYSE@DEMO.COM` ile giriş → /musteri (Ayşe Yılmaz). Test: `yalnizBuyukKucukHarfiFarkliEmailReddedilir` (v2.2 şemasında düşüyor). `mvn test` 45/45 |
 | H-10 rol değişikliği | DÜZELDİ | Müşteri→analist ve analist→müşteri → "Müşteri rolü sonradan değiştirilemez; yeni kullanıcı ekleyin." ANALIST↔ADMIN serbest (kodda okundu, denenmedi) |
 | D-3 DEMO 2. adım | DÜZELDİ | "0 dk / 10 dk" açıklaması eklendi |
 | D-4 / D-7 kilit iddiası | DÜZELDİ | H-1 ile iddia doğru oldu. `fraud_db.sql` 3.3 ve 4.1 yorumları, ISTER_KONTROL güncellendi |
@@ -50,9 +50,9 @@ tarih arayüzden (curl, yukarıdaki yöntemle) yeniden oynandı. DEMO 9–12 ve 
 | D-8 DEMO 9. adım | DÜZELDİ | "Yeni giriş denemesinde … açık oturumu çıkışa kadar sürer" |
 | B-1 README | KISMEN | Ön koşullar (JDK 21, Maven 3.9+, PostgreSQL 16) eklendi. `DB_ADI` / `SPRING_DATASOURCE_URL` (başka adlı DB) hâlâ belgelenmedi (istenmedi) |
 
-**Güncel ister durumu:** 10 isterin 10'u KARŞILANIYOR (§1'deki kanıtlar geçerli). §1'in "zayıf yan" sütunundaki maddelerden açık kalanlar yalnız şunlar: DB adının `application.yml`'de sabit olması ve README'de başka DB'nin nasıl verileceğinin yazmaması (B-1), pasif kullanıcının açık oturumu (H-6) ve aşağıdaki onay bekleyen şema değişiklikleri.
+**Güncel ister durumu:** 10 isterin 10'u KARŞILANIYOR (§1'deki kanıtlar geçerli). §1'in "zayıf yan" sütunundaki maddelerden açık kalanlar yalnız şunlar: DB adının `application.yml`'de sabit olması ve README'de başka DB'nin nasıl verileceğinin yazmaması (B-1), pasif kullanıcının açık oturumu (H-6) ve aşağıdaki bilinçli olarak yapılmayan değişiklikler.
 
-Onay bekleyen şema değişiklikleri (uygulanmadı): H-9 `UNIQUE (lower(email))`; ad CHECK'lerinde `btrim(ad) <> ''` yerine `ad ~ '\S'` (sekme/satır sonunu da reddeder). İsteğe bağlı olarak kural eşiği için DB
+Kullanıcı kararıyla yapılmayanlar: ad CHECK'leri `btrim(ad) <> ''` olarak kalır (yalnız sekme/satır sonundan oluşan ad kabul edilir); `fn_fraud_sonucu_uygula`'ya "FRAUD kararı yoksa iade etme" koruması eklenmedi ("yalnız ONAYLANDI işlem iade edilir" kuralı yeterli görüldü). İsteğe bağlı olarak kural eşiği için DB
 seviyesinde `CHECK (kod IN ('GECE','YENI_ISYERI') OR esik > 0)`; şu an yalnız uygulama ve form kontrol ediyor.
 
 Not: `btrim` yalnız boşluk karakterini kırpar; yalnız sekme/satır sonundan oluşan bir ad DB CHECK'inden geçer. Tarayıcıdaki
