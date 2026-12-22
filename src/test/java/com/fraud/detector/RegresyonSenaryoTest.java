@@ -213,7 +213,7 @@ class RegresyonSenaryoTest {
                 .hasMessageContaining("Geçersiz karar: BELKI");
     }
 
-    // ---------- trg_alarm_kilit ----------
+    // ---------- sp_alarm_karar: yalniz BEKLIYOR alarma karar ----------
 
     @Test
     void kapaliAlarmKarariDegistirilemez() {
@@ -221,7 +221,13 @@ class RegresyonSenaryoTest {
         jdbc.update("CALL sp_musteri_teyit(?, ?, ?)", alarm, 3, false);
 
         assertThatThrownBy(() -> jdbc.update("CALL sp_alarm_karar(?, ?, ?)", alarm, 2, "TEMIZ"))
-                .hasMessageContaining("Alarm " + alarm + " zaten FRAUD olarak kapatılmış");
+                .hasMessageContaining("Alarm " + alarm + " için zaten karar verilmiş (FRAUD)");
+    }
+
+    @Test
+    void olmayanAlarmaKararVerilemez() {
+        assertThatThrownBy(() -> jdbc.update("CALL sp_alarm_karar(?, ?, ?)", 99999, 2, "FRAUD"))
+                .hasMessageContaining("Alarm 99999 bulunamadı");
     }
 
     // ---------- cift iade regresyonu (v2.2) ----------
@@ -235,7 +241,7 @@ class RegresyonSenaryoTest {
         // SAVEPOINT: hata transaction'i "aborted" yapar; geri alip bakiyeyi okuyabilmek icin
         jdbc.execute("SAVEPOINT tekrar");
         assertThatThrownBy(() -> jdbc.update("CALL sp_alarm_karar(?, ?, ?)", alarm, 2, "FRAUD"))
-                .hasMessageContaining("Alarm " + alarm + " zaten FRAUD olarak kapatılmış");
+                .hasMessageContaining("Alarm " + alarm + " için zaten karar verilmiş (FRAUD)");
         jdbc.execute("ROLLBACK TO SAVEPOINT tekrar");
         // 250 + 9000 harcandi, yalniz supheli 9000 bir kez iade edildi
         assertThat(bakiye(1)).isEqualByComparingTo(onceBakiye.subtract(new BigDecimal("250")));
@@ -249,13 +255,15 @@ class RegresyonSenaryoTest {
 
         jdbc.execute("SAVEPOINT tekrar");
         assertThatThrownBy(() -> jdbc.update("CALL sp_alarm_karar(?, ?, ?)", alarm, 2, "FRAUD"))
-                .hasMessageContaining("Alarm " + alarm + " zaten FRAUD olarak kapatılmış");
+                .hasMessageContaining("Alarm " + alarm + " için zaten karar verilmiş (FRAUD)");
         jdbc.execute("ROLLBACK TO SAVEPOINT tekrar");
         assertThat(bakiye(1)).isEqualByComparingTo(onceBakiye.subtract(new BigDecimal("250")));
         // karari veren musteri olarak kalir
         assertThat(jdbc.queryForObject("SELECT karar_veren_id FROM alarm WHERE id = ?", Integer.class, alarm))
                 .isEqualTo(3);
     }
+
+    // ---------- trg_alarm_kilit (procedure'u atlayan dogrudan UPDATE) ----------
 
     @Test
     void kapaliAlarmDogrudanGuncellenemez_trgAlarmKilit() {

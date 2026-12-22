@@ -1,7 +1,7 @@
 # İster Kontrolü — BMT-311 Fraud Tespit Sistemi
 
 Her ister için: nasıl sağlandığı ve kanıtı (dosya / ekran / test).
-`scripts/demo-reset.sh` sonrası `mvn test` → 6 test sınıfı, 42 test, 0 hata.
+`scripts/demo-reset.sh` sonrası `mvn test` → 6 test sınıfı, 43 test, 0 hata.
 
 ## Özet tablo
 
@@ -22,7 +22,7 @@ Her ister için: nasıl sağlandığı ve kanıtı (dosya / ekran / test).
 
 | Nesne | Ekle | Listele | Güncelle | Sil |
 |---|---|---|---|---|
-| Kullanıcı | Kullanıcılar → "Yeni kullanıcı" (`/admin/kullanicilar/yeni`). MUSTERI ise hesabı (formdaki başlangıç bakiyesiyle) ve bir kartı aynı transaction'da açılır (`KullaniciService.ekle`). | `/admin/kullanicilar` (rol ve aktif/pasif filtresi) | "Düzenle"; şifre boş bırakılırsa eskisi kalır | "Sil": önce `DELETE`; işlem geçmişi varsa FK hatası yakalanır ve kullanıcı **pasif** yapılır (`KullaniciService.sil`). Kendi hesabını silemez. |
+| Kullanıcı | Kullanıcılar → "Yeni kullanıcı" (`/admin/kullanicilar/yeni`). MUSTERI ise hesabı (formdaki başlangıç bakiyesiyle) ve bir kartı aynı transaction'da açılır (`KullaniciService.ekle`). | `/admin/kullanicilar` (rol ve aktif/pasif filtresi) | "Düzenle"; şifre boş bırakılırsa eskisi kalır; müşteri rolü sonradan değiştirilemez (hesap/kart yalnız eklenirken açılır) | "Sil": önce `DELETE`; işlem ya da alarm kararı kaydı varsa FK hatası yakalanır ve kullanıcı **pasif** yapılır (`KullaniciService.sil`). Kendi hesabını silemez. |
 | İşyeri | `/admin/isyeriler/yeni` | `/admin/isyeriler` | "Düzenle" | "Sil": işlemi olan işyeri FK nedeniyle silinmez; "İşlem yapılamadı: bu kayıt başka bir tabloda kullanılıyor…" mesajı (`VeriHatasiCozumleyici`) |
 | Kural | `/admin/kurallar/yeni` (5 kural tipinden biri) | `/admin/kurallar` (+ alarm eşiği formu, `ayar` tablosu) | "Düzenle": ad, puan, eşik, aktif | "Sil": `kural_ihlal` kaydı varsa **pasif** yapılır, yoksa silinir (`KuralService.sil`) |
 
@@ -32,7 +32,7 @@ Kart yönetim ekranı yoktur; kart, müşteri eklenince otomatik açılır ve fr
 
 | Procedure | Ne yapar | Ekran | Java | Test |
 |---|---|---|---|---|
-| `sp_alarm_karar(alarm, analist, karar)` | Yalnız ANALIST/ADMIN ve yalnız BEKLIYOR alarm (kapalıysa "Alarm N zaten X olarak kapatılmış"); alarmı FRAUD/TEMIZ kapatır. FRAUD: kart BLOKE, işlem REDDEDILDI, tutar bir kez iade (`fn_fraud_sonucu_uygula`) | Analist → Alarm detay → "TEMIZ" / "FRAUD" | `AlarmRepository.karar` | `analistKarari_*`, `analistAyniFraudKarariniTekrarGonderir_*`, `musteriBenYapmadimDedikSonraAnalistFraudDer_*` |
+| `sp_alarm_karar(alarm, analist, karar)` | Yalnız ANALIST/ADMIN ve yalnız BEKLIYOR alarm (kapalıysa "Alarm N için zaten karar verilmiş (X)", yoksa "Alarm N bulunamadı"); alarmı FRAUD/TEMIZ kapatır. FRAUD: kart BLOKE, işlem REDDEDILDI, tutar bir kez iade (`fn_fraud_sonucu_uygula`) | Analist → Alarm detay → "TEMIZ" / "FRAUD" | `AlarmRepository.karar` | `analistKarari_*`, `kapaliAlarmKarariDegistirilemez`, `olmayanAlarmaKararVerilemez`, `analistAyniFraudKarariniTekrarGonderir_*`, `musteriBenYapmadimDedikSonraAnalistFraudDer_*` |
 | `sp_musteri_teyit(alarm, kullanici, onay)` | Yalnız kendi ve BEKLIYOR alarmı (IDOR koruması). "Ben yaptım" → TEMIZ; "Ben yapmadım" → FRAUD + blok + iade | Müşteri → Onay Bekleyenler | `AlarmRepository.teyitEt` | `musteriTeyidi_*`, `RolYetkiTest.musteri_baskasininAlarminiYanitlayamaz_IDOR` |
 
 ## 6) Trigger'lar (3)
@@ -41,7 +41,7 @@ Kart yönetim ekranı yoktur; kart, müşteri eklenince otomatik açılır ve fr
 |---|---|---|---|
 | `trg_islem_on_kontrol` | `islem` BEFORE INSERT | Kart AKTIF değilse veya bakiye yetmiyorsa işlemi reddeder | `blokeKartlaIslemReddedilir`, `yetersizBakiyeReddedilir` |
 | `trg_islem_risk` | `islem` AFTER INSERT | Bakiyeden düşer, 5 kuralı (`fn_kural_*`) dener, ihlalleri `kural_ihlal`'e yazar, toplam ≥ ALARM_ESIK ise alarm açar | `imkansizSeyahatYuksekTutarYeniIsyeri_115PuanAlarm`, `hizVeGece_*`, `alarmEsigiAyarTablosundanOkunur` |
-| `trg_alarm_kilit` | `alarm` BEFORE UPDATE | Kapanmış (FRAUD/TEMIZ) alarm hiçbir şekilde güncellenemez (aynı karar tekrarı dahil; çift iadeyi önler) | `kapaliAlarmKarariDegistirilemez`, `kapaliAlarmDogrudanGuncellenemez_trgAlarmKilit` |
+| `trg_alarm_kilit` | `alarm` BEFORE UPDATE | Kapanmış (FRAUD/TEMIZ) alarm hiçbir şekilde güncellenemez (aynı karar tekrarı dahil; procedure'ü atlayan doğrudan UPDATE'e ve yarışa karşı son güvence) | `kapaliAlarmDogrudanGuncellenemez_trgAlarmKilit`; `db/demo_test.sql` adım 6 |
 
 5 fraud kuralı (`kural` tablosu, puan/eşik admin panelinden değişir):
 GECE (00:00–05:59), YUKSEK_TUTAR (90 gün ortalamasının eşik katı), YENI_ISYERI (kartın ilk kez kullandığı işyeri),
@@ -81,7 +81,7 @@ Giriş sonrası `RoleBasedSuccessHandler` rolün ana sayfasına yönlendirir. Ya
 
 ## Doğrulama
 
-- `scripts/demo-reset.sh` → `mvn test`: 42 test geçer (`RegresyonSenaryoTest` 16, `CrudTest` 14, `RolYetkiTest` 5,
+- `scripts/demo-reset.sh` → `mvn test`: 43 test geçer (`RegresyonSenaryoTest` 17, `CrudTest` 14, `RolYetkiTest` 5,
   `VeriHatasiCozumleyiciTest` 3, `MusteriIslemServiceTest` 2, `AdminSimulatorServiceTest` 2).
 - `psql -d frauddb -f db/demo_test.sql`: arayüz akışının SQL hâli (sonunda ROLLBACK). Ayşe'nin kartı AKTIF olmalı:
   `scripts/demo-reset.sh`'tan sonra, arayüz demosundan önce çalıştırın.

@@ -22,15 +22,15 @@ Ardından ikinci bir reset yapıldı ve DEMO.md 1–12 arayüzden (curl, yukarı
 
 | Kontrol | Sonuç |
 |---|---|
-| `mvn test` | **42 test, 0 hata** (Regresyon 16, Crud 14, RolYetki 5, VeriHatasiCozumleyici 3, MusteriIslem 2, AdminSimulator 2). Yeni 8 test |
+| `mvn test` | **43 test, 0 hata** (Regresyon 17, Crud 14, RolYetki 5, VeriHatasiCozumleyici 3, MusteriIslem 2, AdminSimulator 2). Yeni 9 test |
 | Yeni 3 çift iade testi eski şemada (8d5f748'in `fraud_db.sql`'i) | Üçü de **düştü**: testler hatayı gerçekten yakalıyor |
-| `normalizasyon.sql`, `demo_test.sql` | İkisi de exit 0. demo_test adım 6: "Alarm 16 zaten FRAUD olarak kapatılmış" |
+| `normalizasyon.sql`, `demo_test.sql` | İkisi de exit 0. demo_test adım 6 (doğrudan UPDATE, trigger): "Alarm 16 zaten FRAUD olarak kapatılmış"; adım 6b (procedure): "Alarm 16 için zaten karar verilmiş (FRAUD)" |
 | DEMO.md 1–12 | Bütün mesajlar ve sayılar tuttu (105 / 49.885,00 ₺ / 75 / 30 / 16000→20000 / rapor 2 satır). 9–10. adımlarda yeni metinler DEMO.md ile birebir |
 | Menü sayfaları (3 rol, form ve düzenle sayfaları, alarm detayı) | 20 sayfanın 20'si 200 |
 
 | Bulgu | Durum | Arayüzde görülen (ölçüldü) |
 |---|---|---|
-| **H-1** çift iade | **DÜZELDİ** | 7. adımdan sonra aynı FRAUD tekrar → "Alarm 2 zaten FRAUD olarak kapatılmış", Zeynep 20000 kaldı. Müşterinin kapattığı alarm 1'e analist FRAUD → aynı hata, Ayşe 49885 kaldı, `karar_veren_id` 3 kaldı. Olmayan alarm → "Alarm bulunamadı." |
+| **H-1** çift iade | **DÜZELDİ** | 7. adımdan sonra aynı FRAUD tekrar → "Alarm 2 için zaten karar verilmiş (FRAUD)", Zeynep 20000 kaldı. Müşterinin kapattığı alarm 1'e analist FRAUD → "Alarm 1 için zaten karar verilmiş (FRAUD)", Ayşe'nin bakiyesi değişmedi, `karar_veren_id` 3 kaldı. Olmayan alarm (999) → ekranda "Alarm bulunamadı." (procedure "Alarm 999 bulunamadı" der, ama yönlendirilen detay sayfası kendi mesajını gösterir). Trigger ayrıca doğrudan UPDATE'i reddeder (test + demo_test adım 6) |
 | H-2 / B-2 reset uyarısı | DÜZELDİ | README Kurulum + Testler, DEMO.md sonu |
 | H-3 eşikler | DÜZELDİ | Alarm eşiği 0 / −5 → "Girilen değer izin verilen aralığın/listenin dışında." (`CHECK (deger > 0)`). HIZ eşiği boş → "HIZ kuralı için 0'dan büyük bir eşik girilmeli."; yeni IMKANSIZ_SEYAHAT eşiksiz → aynı tür mesaj |
 | H-4 boş değerler | DÜZELDİ | İşyeri / kural / kullanıcı adı "   " → "Ad boş bırakılamaz." (`CHECK (btrim(ad) <> '')` + form `pattern`). Boş şifre → "Şifre boş olamaz." "epostadegil" → "Geçerli bir e-posta adresi girin." |
@@ -39,7 +39,7 @@ Ardından ikinci bir reset yapıldı ve DEMO.md 1–12 arayüzden (curl, yukarı
 | H-7 Whitelabel | DÜZELDİ | Girişli `/` → rolün ana sayfası. `?bas=abc` → 500 "Beklenmeyen bir hata oluştu". `?sayfa=abc` ve `/yok` → "Sayfa bulunamadı veya istek geçersiz" (`error/4xx.html`, `5xx.html`) |
 | H-8 mesajlar | DÜZELDİ | Kategori 99 ve Kızılay Market silme → "İşlem yapılamadı: bu kayıt başka bir tabloda kullanılıyor ya da seçilen bağlantılı kayıt yok." 150 karakter ad → "Girilen değer çok uzun." Karar vermiş analist → "…geçmiş kayıtları (işlem ya da alarm kararı)…" |
 | H-9 e-posta büyük/küçük harf | **AÇIK** (şema değişikliği, onay bekliyor) | `UNIQUE (lower(email))` + girişte `lower()` |
-| H-10 rol değişikliği | DÜZELDİ | Müşteri→analist ve analist→müşteri → "Müşteri rolü sonradan değiştirilemez; yeni kullanıcı ekleyin." ANALIST↔ADMIN serbest |
+| H-10 rol değişikliği | DÜZELDİ | Müşteri→analist ve analist→müşteri → "Müşteri rolü sonradan değiştirilemez; yeni kullanıcı ekleyin." ANALIST↔ADMIN serbest (kodda okundu, denenmedi) |
 | D-3 DEMO 2. adım | DÜZELDİ | "0 dk / 10 dk" açıklaması eklendi |
 | D-4 / D-7 kilit iddiası | DÜZELDİ | H-1 ile iddia doğru oldu. `fraud_db.sql` 3.3 ve 4.1 yorumları, ISTER_KONTROL güncellendi |
 | D-5 BCNF isyeri | DÜZELDİ | `normalizasyon.sql`: ad'ın benzersizliği bu çalışmanın varsayımı; asıl şemada anahtar yalnız id. `fraud_db.sql` isyeri yorumu |
@@ -47,7 +47,9 @@ Ardından ikinci bir reset yapıldı ve DEMO.md 1–12 arayüzden (curl, yukarı
 | D-8 DEMO 9. adım | DÜZELDİ | "Yeni giriş denemesinde … açık oturumu çıkışa kadar sürer" |
 | B-1 README | KISMEN | Ön koşullar (JDK 21, Maven 3.9+, PostgreSQL 16) eklendi. `DB_ADI` / `SPRING_DATASOURCE_URL` (başka adlı DB) hâlâ belgelenmedi (istenmedi) |
 
-Onay bekleyen şema değişiklikleri (uygulanmadı): H-9 `UNIQUE (lower(email))`. İsteğe bağlı olarak kural eşiği için DB
+**Güncel ister durumu:** 10 isterin 10'u KARŞILANIYOR (§1'deki kanıtlar geçerli). §1'in "zayıf yan" sütunundaki maddelerden açık kalanlar yalnız şunlar: DB adının `application.yml`'de sabit olması ve README'de başka DB'nin nasıl verileceğinin yazmaması (B-1), pasif kullanıcının açık oturumu (H-6) ve aşağıdaki onay bekleyen şema değişiklikleri.
+
+Onay bekleyen şema değişiklikleri (uygulanmadı): H-9 `UNIQUE (lower(email))`; ad CHECK'lerinde `btrim(ad) <> ''` yerine `ad ~ '\S'` (sekme/satır sonunu da reddeder). İsteğe bağlı olarak kural eşiği için DB
 seviyesinde `CHECK (kod IN ('GECE','YENI_ISYERI') OR esik > 0)`; şu an yalnız uygulama ve form kontrol ediyor.
 
 Not: `btrim` yalnız boşluk karakterini kırpar; yalnız sekme/satır sonundan oluşan bir ad DB CHECK'inden geçer. Tarayıcıdaki
@@ -55,7 +57,7 @@ Not: `btrim` yalnız boşluk karakterini kırpar; yalnız sekme/satır sonundan 
 
 ---
 
-## 1. İster tablosu
+## 1. İster tablosu (v2.1 testi — güncel durum için §0)
 
 | # | İster | Durum | Kanıt | Zayıf yan |
 |---|---|---|---|---|
@@ -72,7 +74,7 @@ Not: `btrim` yalnız boşluk karakterini kırpar; yalnız sekme/satır sonundan 
 
 ---
 
-## 2. Test edilen senaryolar
+## 2. Test edilen senaryolar (v2.1 testi)
 
 ### 2.1 Temiz kurulum
 
@@ -215,7 +217,7 @@ etiketlerinin hepsi yerel (`/css/app.css`, `/js/arayuz.js`, `/css/fonts/*.woff2`
 
 ---
 
-## 3. Bulunan hatalar
+## 3. Bulunan hatalar (v2.1 testi; hangisinin düzeldiği §0'da)
 
 ### KRİTİK
 
@@ -259,7 +261,7 @@ etiketlerinin hepsi yerel (`/css/app.css`, `/js/arayuz.js`, `/css/fonts/*.woff2`
 
 ---
 
-## 4. Belgelerde kodla uyuşmayanlar
+## 4. Belgelerde kodla uyuşmayanlar (v2.1 testi; durumları §0'da)
 
 | # | Belge | Yazan | Gerçek | Öneri |
 |---|---|---|---|---|

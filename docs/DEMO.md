@@ -90,9 +90,11 @@ bakar).
   Gece saatinde işlem 20, İlk kez kullanılan işyeri 15; altında müşterinin son işlemleri.
 - **"FRAUD — kartı blokla"** → *"Karar kaydedildi: FRAUD"* (`sp_alarm_karar`). Kart bloke, işlem reddedildi, 4000 ₺ iade.
 - Karar butonları kaybolur. Kapanmış alarma yeniden karar verilemez — **aynı karar bile**: eski sayfadan
-  ya da ikinci sekmeden tekrar "FRAUD"a basılırsa *"Alarm 2 zaten FRAUD olarak kapatılmış"* çıkar, para
-  ikinci kez iade edilmez (`sp_alarm_karar` BEKLIYOR kontrolü + `trg_alarm_kilit`). (SQL ile göstermek için: demoya başlamadan önce, `scripts/demo-reset.sh`'tan hemen sonra
-  `psql -d frauddb -f db/demo_test.sql` — adım 6; script sonunda ROLLBACK eder).
+  ya da ikinci sekmeden tekrar "FRAUD"a basılırsa *"Alarm 2 için zaten karar verilmiş (FRAUD)"* çıkar, para
+  ikinci kez iade edilmez (`sp_alarm_karar` BEKLIYOR kontrolü). Procedure atlanıp alarm doğrudan UPDATE edilse
+  bile `trg_alarm_kilit` engeller: *"Alarm N zaten FRAUD olarak kapatılmış"*. (SQL ile göstermek için: demoya
+  başlamadan önce, `scripts/demo-reset.sh`'tan hemen sonra `psql -d frauddb -f db/demo_test.sql` — adım 6 trigger,
+  adım 6b procedure; script sonunda ROLLBACK eder).
 
 ## 8) Analist — rapor
 

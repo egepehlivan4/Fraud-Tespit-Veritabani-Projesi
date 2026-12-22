@@ -7,9 +7,12 @@ import java.sql.SQLException;
 /**
  * PostgreSQL hatalarini (FK ihlali, benzersizlik ihlali, trigger/procedure
  * icindeki RAISE EXCEPTION) kullaniciya gosterilecek anlasilir Turkce
- * mesaja cevirir. SQLSTATE kodlari icin: 23503 = foreign key ihlali, 22001 = deger cok uzun, 23514 = CHECK ihlali,
- * 23505 = unique ihlali, P0001 = PL/pgSQL RAISE EXCEPTION (bu durumda
- * mesaj zaten Turkce/anlasilir oldugu icin oldugu gibi gosterilir).
+ * mesaja cevirir. SQLSTATE kodlari:
+ *   22001 = deger cok uzun
+ *   23503 = foreign key ihlali
+ *   23505 = unique ihlali
+ *   23514 = CHECK ihlali
+ *   P0001 = PL/pgSQL RAISE EXCEPTION (mesaj zaten Turkce, oldugu gibi gosterilir)
  */
 public final class VeriHatasiCozumleyici {
 

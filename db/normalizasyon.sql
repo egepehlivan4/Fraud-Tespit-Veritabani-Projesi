@@ -171,7 +171,7 @@ JOIN kural k ON k.kod = ik.kural_kod;
 --    tablosunda saklanır. Sebep "kural puanı sonradan değişirse" DEĞİLDİR:
 --    o puanlar zaten kural_ihlal.puan'da işlem anındaki haliyle sabitlenir
 --    (bkz. 2NF), toplamları da değişmez. Asıl sebep kolaylık/performans:
---    alarm listesi puana göre sıralanır ve filtrelenir; her satır için
+--    alarm listesi puana göre sıralanır (AlarmRepository.listele); her satır için
 --    kural_ihlal'e JOIN + SUM yapmak yerine hazır sütun okunur.
 --    Tutarlılığı trigger sağlar: asıl şemada trg_islem_risk
 --    (fn_islem_risk) kural_ihlal satırlarını ve alarm.toplam_puan'ı

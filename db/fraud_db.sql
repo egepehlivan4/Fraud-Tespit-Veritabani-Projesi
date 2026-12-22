@@ -389,12 +389,12 @@ BEGIN
         RAISE EXCEPTION 'Alarm % bulunamadı', p_alarm_id;
     END IF;
     IF v_durum <> 'BEKLIYOR' THEN
-        RAISE EXCEPTION 'Alarm % zaten % olarak kapatılmış', p_alarm_id, v_durum;
+        RAISE EXCEPTION 'Alarm % için zaten karar verilmiş (%)', p_alarm_id, v_durum;
     END IF;
 
     UPDATE alarm
     SET durum = p_karar, karar_veren_id = p_analist_id, karar_tarihi = NOW()
-    WHERE id = p_alarm_id;               -- trg_alarm_kilit ikinci güvence
+    WHERE id = p_alarm_id;               -- trg_alarm_kilit ikinci güvence (doğrudan UPDATE / yarış)
 
     IF p_karar = 'FRAUD' THEN
         PERFORM fn_fraud_sonucu_uygula((SELECT islem_id FROM alarm WHERE id = p_alarm_id));
