@@ -338,11 +338,13 @@ FOR EACH ROW EXECUTE FUNCTION fn_islem_risk();
 
 -- 3.3 trg_alarm_kilit
 --  Ne zaman: alarm tablosunda her UPDATE'ten ÖNCE.
---  Ne yapar: kapanmış (FRAUD/TEMIZ) bir alarmın durumunun değişmesini engeller.
---  Neden:    verilmiş karar sonradan sessizce değiştirilemesin.
+--  Ne yapar: kapanmış (FRAUD/TEMIZ) bir alarm hiçbir şekilde güncellenemez
+--            (aynı kararı tekrar vermek dahil).
+--  Neden:    verilmiş karar, kararı veren ve tarihi sonradan sessizce değişmesin;
+--            FRAUD tekrar uygulanıp para ikinci kez iade edilmesin.
 CREATE FUNCTION fn_alarm_kilit() RETURNS trigger AS $$
 BEGIN
-    IF OLD.durum <> 'BEKLIYOR' AND NEW.durum <> OLD.durum THEN
+    IF OLD.durum <> 'BEKLIYOR' THEN
         RAISE EXCEPTION 'Alarm % zaten % olarak kapatılmış', OLD.id, OLD.durum;
     END IF;
     RETURN NEW;
@@ -361,8 +363,12 @@ FOR EACH ROW EXECUTE FUNCTION fn_alarm_kilit();
 --  Ne zaman: Analist → Alarm detay ekranında FRAUD / TEMIZ butonu.
 --  Ne yapar: alarmı kapatır; FRAUD ise kartı bloklar, işlemi reddeder, parayı iade eder.
 --  Neden:    karar ve sonuçları tek transaction'da, yetki kontrolüyle birlikte uygulanır.
+--            Yalnız BEKLIYOR alarma karar verilir: kapalı alarma tekrar FRAUD
+--            verilip para ikinci kez iade edilemez.
 CREATE PROCEDURE sp_alarm_karar(p_alarm_id INT, p_analist_id INT, p_karar VARCHAR)
 LANGUAGE plpgsql AS $$
+DECLARE
+    v_durum VARCHAR;
 BEGIN
     IF NOT fn_rol_var_mi(p_analist_id, ARRAY['ANALIST','ADMIN']) THEN
         RAISE EXCEPTION 'Bu işlem için analist yetkisi gerekli';
@@ -371,9 +377,18 @@ BEGIN
         RAISE EXCEPTION 'Geçersiz karar: %', p_karar;
     END IF;
 
+    -- FOR UPDATE: aynı anda iki karar gelirse ikincisi bekler ve kapalı alarmı görür
+    SELECT durum INTO v_durum FROM alarm WHERE id = p_alarm_id FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Alarm % bulunamadı', p_alarm_id;
+    END IF;
+    IF v_durum <> 'BEKLIYOR' THEN
+        RAISE EXCEPTION 'Alarm % zaten % olarak kapatılmış', p_alarm_id, v_durum;
+    END IF;
+
     UPDATE alarm
     SET durum = p_karar, karar_veren_id = p_analist_id, karar_tarihi = NOW()
-    WHERE id = p_alarm_id;               -- kapalı alarmsa trg_alarm_kilit hata verir
+    WHERE id = p_alarm_id;               -- trg_alarm_kilit ikinci güvence
 
     IF p_karar = 'FRAUD' THEN
         PERFORM fn_fraud_sonucu_uygula((SELECT islem_id FROM alarm WHERE id = p_alarm_id));
