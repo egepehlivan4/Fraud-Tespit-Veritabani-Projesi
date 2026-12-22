@@ -161,14 +161,18 @@ JOIN kural k ON k.kod = ik.kural_kod;
 --    Son şemada (fraud_db.sql) kartı kart.id vekil anahtarı tanımlar;
 --    güvenlik için yalnızca son4 saklanır.
 --    isyeri → kategori, sehir bağımlılığında işyeri adının benzersiz
---    olduğu varsayılmıştır.
+--    olduğu varsayılmıştır (bu çalışmadaki isyeri.ad UNIQUE). Asıl şemada
+--    (fraud_db.sql) bu varsayım yoktur: iki şube aynı adı taşıyabilir, bu
+--    yüzden işyerini yalnız isyeri.id vekil anahtarı tanımlar (bkz. BCNF).
 --    Her bilgi kendi tablosuna alınır, islem tablosunda yalnızca FK kalır.
 --
 --    toplam_puan — BİLİNÇLİ DENORMALİZASYON:
---    Teknik olarak kural_ihlal puanlarının toplamından hesaplanabilir,
---    yine de alarm tablosunda saklanır. Sebep: alarm kararı verildiği
---    andaki puan sabitlenmelidir; admin kural puanlarını sonradan
---    değiştirebilir ve geçmiş alarmın puanı bundan etkilenmemelidir.
+--    kural_ihlal puanlarının toplamından hesaplanabilir, yine de alarm
+--    tablosunda saklanır. Sebep "kural puanı sonradan değişirse" DEĞİLDİR:
+--    o puanlar zaten kural_ihlal.puan'da işlem anındaki haliyle sabitlenir
+--    (bkz. 2NF), toplamları da değişmez. Asıl sebep kolaylık/performans:
+--    alarm listesi puana göre sıralanır (AlarmRepository.listele); her satır için
+--    kural_ihlal'e JOIN + SUM yapmak yerine hazır sütun okunur.
 --    Tutarlılığı trigger sağlar: asıl şemada trg_islem_risk
 --    (fn_islem_risk) kural_ihlal satırlarını ve alarm.toplam_puan'ı
 --    aynı işlem içinde, aynı toplamdan yazar.
@@ -296,6 +300,12 @@ ALTER TABLE kural_ihlal ADD FOREIGN KEY (islem_id) REFERENCES islem(id);
 --      sehir        : id → *;   ad → enlem, boylam (id, ad aday anahtar)
 --      kategori     : id → ad;  ad → id            (id, ad aday anahtar)
 --      isyeri       : id → *;   ad → *             (id, ad aday anahtar)
+--                     Not: ad'ın aday anahtar olması bu çalışmadaki
+--                     varsayımdır (ad UNIQUE). Asıl şemada (fraud_db.sql)
+--                     isyeri'nin tek anahtarı id'dir; ad aday anahtar
+--                     değildir, çünkü iki şube aynı adı taşıyabilir.
+--                     Bunun yerine id vekil anahtarı kullanılır, tablo
+--                     yine BCNF'tedir (tek belirleyici id).
 --      islem        : id → *                       (tek belirleyici: id)
 --      alarm        : id → *;   islem_id → *       (id, islem_id aday anahtar)
 --      kural        : id → *  (kod benzersiz değil: aynı kodla kademeli

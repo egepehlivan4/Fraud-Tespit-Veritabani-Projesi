@@ -1,5 +1,6 @@
 package com.fraud.detector.web;
 
+import com.fraud.detector.common.IsKuraliIhlaliException;
 import com.fraud.detector.common.VeriHatasiCozumleyici;
 import com.fraud.detector.service.IsyeriService;
 import org.springframework.dao.DataAccessException;
@@ -71,6 +72,8 @@ public class AdminIsyeriController {
             ra.addFlashAttribute("bilgi", "İşyeri güncellendi.");
         } catch (DataAccessException e) {
             ra.addFlashAttribute("hata", VeriHatasiCozumleyici.anlasilirMesaj(e));
+        } catch (IsKuraliIhlaliException e) {
+            ra.addFlashAttribute("hata", e.getMessage());
         }
         return "redirect:/admin/isyeriler";
     }
@@ -82,6 +85,8 @@ public class AdminIsyeriController {
             ra.addFlashAttribute("bilgi", "İşyeri silindi.");
         } catch (DataAccessException e) {
             ra.addFlashAttribute("hata", VeriHatasiCozumleyici.anlasilirMesaj(e));
+        } catch (IsKuraliIhlaliException e) {
+            ra.addFlashAttribute("hata", e.getMessage());
         }
         return "redirect:/admin/isyeriler";
     }

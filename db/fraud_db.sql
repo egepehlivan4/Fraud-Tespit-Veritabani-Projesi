@@ -20,7 +20,8 @@ CREATE TABLE rol (
 
 CREATE TABLE kullanici (
     id          SERIAL PRIMARY KEY,
-    ad_soyad    VARCHAR(100) NOT NULL,
+    ad_soyad    VARCHAR(100) NOT NULL
+                CONSTRAINT kullanici_ad_bos_olamaz CHECK (btrim(ad_soyad) <> ''),
     email       VARCHAR(120) NOT NULL UNIQUE,
     sifre_hash  VARCHAR(100) NOT NULL,
     rol_id      INT NOT NULL REFERENCES rol(id),
@@ -40,9 +41,11 @@ CREATE TABLE kategori (
     ad  VARCHAR(50) NOT NULL UNIQUE           -- Market, Elektronik, Kuyumcu...
 );
 
+-- ad benzersiz değil: iki şube aynı adı taşıyabilir, işyerini id tanımlar.
 CREATE TABLE isyeri (
     id           SERIAL PRIMARY KEY,
-    ad           VARCHAR(100) NOT NULL,
+    ad           VARCHAR(100) NOT NULL
+                 CONSTRAINT isyeri_ad_bos_olamaz CHECK (btrim(ad) <> ''),
     kategori_id  INT NOT NULL REFERENCES kategori(id),
     sehir_id     INT NOT NULL REFERENCES sehir(id)
 );
@@ -82,7 +85,8 @@ CREATE TABLE kural (
     id     SERIAL PRIMARY KEY,
     kod    VARCHAR(30) NOT NULL
            CHECK (kod IN ('GECE', 'YUKSEK_TUTAR', 'YENI_ISYERI', 'HIZ', 'IMKANSIZ_SEYAHAT')),
-    ad     VARCHAR(100) NOT NULL,
+    ad     VARCHAR(100) NOT NULL
+           CONSTRAINT kural_ad_bos_olamaz CHECK (btrim(ad) <> ''),
     puan   INT NOT NULL CHECK (puan BETWEEN 0 AND 100),
     esik   NUMERIC(10,2),                      -- kurala göre anlamı değişir
     aktif  BOOLEAN NOT NULL DEFAULT TRUE
@@ -91,7 +95,7 @@ CREATE TABLE kural (
 -- Genel ayarlar (ör. alarm eşiği)
 CREATE TABLE ayar (
     anahtar  VARCHAR(30) PRIMARY KEY,
-    deger    NUMERIC(10,2) NOT NULL
+    deger    NUMERIC(10,2) NOT NULL CHECK (deger > 0)   -- 0 olursa her işlem alarm açar
 );
 
 -- Bir işlemde hangi kural kaç puan verdi (alarmın nedeni)
@@ -106,7 +110,9 @@ CREATE TABLE kural_ihlal (
 CREATE TABLE alarm (
     id             SERIAL PRIMARY KEY,
     islem_id       BIGINT NOT NULL UNIQUE REFERENCES islem(id) ON DELETE CASCADE,
-    toplam_puan    INT NOT NULL,               -- bilinçli denormalizasyon (normalizasyon.sql)
+    toplam_puan    INT NOT NULL,               -- bilinçli denormalizasyon: SUM(kural_ihlal.puan);
+                                               -- alarm listesi puana göre sıralandığı için hazır tutulur
+                                               -- (her satırda JOIN + SUM yapmamak için, normalizasyon.sql)
     durum          VARCHAR(10) NOT NULL DEFAULT 'BEKLIYOR'
                    CHECK (durum IN ('BEKLIYOR','FRAUD','TEMIZ')),
     musteri_teyit  BOOLEAN,                    -- NULL: müşteri cevap vermedi
@@ -246,14 +252,20 @@ $$ LANGUAGE plpgsql;
 -- fn_fraud_sonucu_uygula: işlem fraud çıktığında kartı BLOKE eder, işlemi
 -- REDDEDILDI yapar, tutarı hesaba iade eder. sp_alarm_karar ve
 -- sp_musteri_teyit aynı adımları uygular; kod tekrarı olmasın diye tek yerde.
+-- Tekrar çağrılırsa hiçbir şey yapmaz: yalnız ONAYLANDI işlem reddedilip iade
+-- edilir, böylece para hangi yoldan gelinirse gelinsin bir kez iade edilir.
 CREATE FUNCTION fn_fraud_sonucu_uygula(p_islem_id BIGINT) RETURNS VOID AS $$
 DECLARE
     v_islem islem%ROWTYPE;
 BEGIN
-    SELECT * INTO v_islem FROM islem WHERE id = p_islem_id;
+    UPDATE islem SET durum = 'REDDEDILDI'
+    WHERE id = p_islem_id AND durum = 'ONAYLANDI'
+    RETURNING * INTO v_islem;
+    IF NOT FOUND THEN
+        RETURN;                                   -- zaten reddedilmiş (iade yapılmış)
+    END IF;
 
-    UPDATE kart  SET durum = 'BLOKE'      WHERE id = v_islem.kart_id;
-    UPDATE islem SET durum = 'REDDEDILDI' WHERE id = v_islem.id;
+    UPDATE kart  SET durum = 'BLOKE' WHERE id = v_islem.kart_id;
     UPDATE hesap SET bakiye = bakiye + v_islem.tutar
     WHERE id = (SELECT hesap_id FROM kart WHERE id = v_islem.kart_id);
 END;
@@ -338,11 +350,13 @@ FOR EACH ROW EXECUTE FUNCTION fn_islem_risk();
 
 -- 3.3 trg_alarm_kilit
 --  Ne zaman: alarm tablosunda her UPDATE'ten ÖNCE.
---  Ne yapar: kapanmış (FRAUD/TEMIZ) bir alarmın durumunun değişmesini engeller.
---  Neden:    verilmiş karar sonradan sessizce değiştirilemesin.
+--  Ne yapar: kapanmış (FRAUD/TEMIZ) bir alarm hiçbir şekilde güncellenemez
+--            (aynı kararı tekrar vermek dahil).
+--  Neden:    verilmiş karar, kararı veren ve tarihi sonradan sessizce değişmesin;
+--            FRAUD tekrar uygulanıp para ikinci kez iade edilmesin.
 CREATE FUNCTION fn_alarm_kilit() RETURNS trigger AS $$
 BEGIN
-    IF OLD.durum <> 'BEKLIYOR' AND NEW.durum <> OLD.durum THEN
+    IF OLD.durum <> 'BEKLIYOR' THEN
         RAISE EXCEPTION 'Alarm % zaten % olarak kapatılmış', OLD.id, OLD.durum;
     END IF;
     RETURN NEW;
@@ -361,8 +375,12 @@ FOR EACH ROW EXECUTE FUNCTION fn_alarm_kilit();
 --  Ne zaman: Analist → Alarm detay ekranında FRAUD / TEMIZ butonu.
 --  Ne yapar: alarmı kapatır; FRAUD ise kartı bloklar, işlemi reddeder, parayı iade eder.
 --  Neden:    karar ve sonuçları tek transaction'da, yetki kontrolüyle birlikte uygulanır.
+--            Yalnız BEKLIYOR alarma karar verilir: kapalı alarma tekrar FRAUD
+--            verilip para ikinci kez iade edilemez.
 CREATE PROCEDURE sp_alarm_karar(p_alarm_id INT, p_analist_id INT, p_karar VARCHAR)
 LANGUAGE plpgsql AS $$
+DECLARE
+    v_durum VARCHAR;
 BEGIN
     IF NOT fn_rol_var_mi(p_analist_id, ARRAY['ANALIST','ADMIN']) THEN
         RAISE EXCEPTION 'Bu işlem için analist yetkisi gerekli';
@@ -371,9 +389,18 @@ BEGIN
         RAISE EXCEPTION 'Geçersiz karar: %', p_karar;
     END IF;
 
+    -- FOR UPDATE: aynı anda iki karar gelirse ikincisi bekler ve kapalı alarmı görür
+    SELECT durum INTO v_durum FROM alarm WHERE id = p_alarm_id FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Alarm % bulunamadı', p_alarm_id;
+    END IF;
+    IF v_durum <> 'BEKLIYOR' THEN
+        RAISE EXCEPTION 'Alarm % için zaten karar verilmiş (%)', p_alarm_id, v_durum;
+    END IF;
+
     UPDATE alarm
     SET durum = p_karar, karar_veren_id = p_analist_id, karar_tarihi = NOW()
-    WHERE id = p_alarm_id;               -- kapalı alarmsa trg_alarm_kilit hata verir
+    WHERE id = p_alarm_id;               -- trg_alarm_kilit: procedure dışı doğrudan UPDATE'e ve sp_musteri_teyit yarışına karşı güvence
 
     IF p_karar = 'FRAUD' THEN
         PERFORM fn_fraud_sonucu_uygula((SELECT islem_id FROM alarm WHERE id = p_alarm_id));

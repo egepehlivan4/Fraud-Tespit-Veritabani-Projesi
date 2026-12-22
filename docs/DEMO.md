@@ -46,7 +46,9 @@ bakar).
 - Beklenen: *"İşlem eklendi (id=…). Risk puanı: 105. Tetiklenen kurallar: İmkânsız seyahat (+60),
   Kısa sürede çok işlem (+30), İlk kez kullanılan işyeri (+15). Alarm açıldı."*
 - Neden? Simülatör iki işlem yazar: 10 dk önce Ankara'da 80 ₺, şimdi İzmir'de (Alsancak Elektronik) 90 ₺.
-  - **İmkânsız seyahat (+60):** Ankara → İzmir 520 km, 10 dakikada gidilemez (eşik 900 km/saat).
+  - **İmkânsız seyahat (+60):** kartın bir önceki işlemi Ankara'da, İzmir 520 km uzakta; aradaki süre en fazla
+    10 dakika, bu hızla gidilemez (eşik 900 km/saat). Önceki işlem hangisi daha yeniyse odur: 1. adım az önce
+    yapıldıysa 35 ₺'lik işlem (detayda "Ankara → 520.5 km, 0 dk içinde" yazar), değilse simülatörün 80 ₺'si ("10 dk").
   - **İlk kez kullanılan işyeri (+15):** Ayşe bu işyerinde hiç alışveriş yapmamış.
   - **Kısa sürede çok işlem (+30):** son 10 dakikada 3 işlem var (1. adımdaki 35 ₺ + 80 ₺ + 90 ₺).
     1. adımdan bu yana 10 dakikadan fazla geçtiyse yalnız 2 işlem kalır, HIZ tetiklenmez, puan **75** olur.
@@ -87,9 +89,12 @@ bakar).
 - Detayda **Kural Kırılımı** tablosu (`fn_alarm_aciklama`): Ortalamanın üzerinde tutar 40,
   Gece saatinde işlem 20, İlk kez kullanılan işyeri 15; altında müşterinin son işlemleri.
 - **"FRAUD — kartı blokla"** → *"Karar kaydedildi: FRAUD"* (`sp_alarm_karar`). Kart bloke, işlem reddedildi, 4000 ₺ iade.
-- Karar butonları kaybolur. Kapanmış alarmın kararını değiştirme denemesini `trg_alarm_kilit` engeller
-  (SQL ile göstermek için: demoya başlamadan önce, `scripts/demo-reset.sh`'tan hemen sonra
-  `psql -d frauddb -f db/demo_test.sql` — adım 6; script sonunda ROLLBACK eder).
+- Karar butonları kaybolur. Kapanmış alarma yeniden karar verilemez — **aynı karar bile**: eski sayfadan
+  ya da ikinci sekmeden tekrar "FRAUD"a basılırsa *"Alarm 2 için zaten karar verilmiş (FRAUD)"* çıkar, para
+  ikinci kez iade edilmez (`sp_alarm_karar` BEKLIYOR kontrolü). Procedure atlanıp alarm doğrudan UPDATE edilse
+  bile `trg_alarm_kilit` engeller: *"Alarm N zaten FRAUD olarak kapatılmış"*. (SQL ile göstermek için: demoya
+  başlamadan önce, `scripts/demo-reset.sh`'tan hemen sonra `psql -d frauddb -f db/demo_test.sql` — adım 6 trigger,
+  adım 6b procedure; script sonunda ROLLBACK eder).
 
 ## 8) Analist — rapor
 
@@ -104,8 +109,9 @@ bakar).
 - Yeni pencerede **deniz@demo.com** ile giriş: ana sayfada bakiye **5.000,00 ₺** ve otomatik açılan kart **AKTIF**
   (hesap ve kart aynı transaction'da açılır). Bir harcama yap (ör. Çankaya Döner, 120 ₺) → "İşlem onaylandı."
 - Admin: Deniz satırında **Düzenle** → ad **Deniz Akın** → *"Kullanıcı güncellendi."*
-- Admin: Deniz satırında **Sil** → *"Bu kullanıcının işlem geçmişi olduğu için silinemedi; pasif duruma alındı."*
-  (FK hatası yakalanır, kullanıcı `aktif = false` olur ve artık giriş yapamaz.)
+- Admin: Deniz satırında **Sil** → *"Bu kullanıcının geçmiş kayıtları (işlem ya da alarm kararı) olduğu için silinemedi; pasif duruma alındı."*
+  (FK hatası yakalanır, kullanıcı `aktif = false` olur. Yeni giriş denemesinde *"Hesabınız pasif durumda. Yöneticiye başvurun."*
+  çıkar; o anda açık olan oturumu ise çıkış yapana kadar sürer.)
 - İşlemi olmayan bir kullanıcı (ör. yeni eklenen bir ANALIST) silinince: *"Kullanıcı tamamen silindi."*
 
 ## 10) CRUD 2 — İşyeri (Admin)
@@ -113,7 +119,7 @@ bakar).
 - **İşyerleri** → "Yeni işyeri": **Demo Kafe**, kategori Restoran, şehir Ankara → *"İşyeri eklendi."*
 - **Düzenle** → ad **Demo Kafe Kızılay** → *"İşyeri güncellendi."*
 - **Sil** → *"İşyeri silindi."*
-- **Kızılay Market**'i silmeyi dene → *"Bu kayıt başka bir tabloda kullanıldığı için silinemiyor veya değiştirilemiyor."*
+- **Kızılay Market**'i silmeyi dene → *"İşlem yapılamadı: bu kayıt başka bir tabloda kullanılıyor ya da seçilen bağlantılı kayıt yok."*
   (işlemi olan işyeri FK nedeniyle silinmez; hata anlaşılır mesaja çevrilir).
 
 ## 11) CRUD 3 — Kural (Admin)
@@ -132,3 +138,7 @@ bakar).
 ---
 
 Demo bitince tekrar sunmadan önce: `scripts/demo-reset.sh`.
+
+> **Önemli:** `mvn test`'ten ve demodan önce her zaman `scripts/demo-reset.sh` çalıştırın. Testler ve bu
+> dosyadaki sayılar temiz demo verisini bekler; demodan sonra reset yapılmazsa (Ayşe'nin kartı BLOKE kalır)
+> testlerin bir kısmı düşer. Sıra: `scripts/demo-reset.sh` → `mvn test` → `scripts/demo-reset.sh` → demo.

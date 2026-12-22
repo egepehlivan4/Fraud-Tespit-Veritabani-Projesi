@@ -1,5 +1,6 @@
 package com.fraud.detector.web;
 
+import com.fraud.detector.common.IsKuraliIhlaliException;
 import com.fraud.detector.common.VeriHatasiCozumleyici;
 import com.fraud.detector.service.KuralService;
 import org.springframework.dao.DataAccessException;
@@ -46,6 +47,8 @@ public class AdminKuralController {
             ra.addFlashAttribute("bilgi", "Kural eklendi.");
         } catch (DataAccessException e) {
             ra.addFlashAttribute("hata", VeriHatasiCozumleyici.anlasilirMesaj(e));
+        } catch (IsKuraliIhlaliException e) {
+            ra.addFlashAttribute("hata", e.getMessage());
         }
         return "redirect:/admin/kurallar";
     }
@@ -73,16 +76,22 @@ public class AdminKuralController {
             ra.addFlashAttribute("bilgi", "Kural güncellendi.");
         } catch (DataAccessException e) {
             ra.addFlashAttribute("hata", VeriHatasiCozumleyici.anlasilirMesaj(e));
+        } catch (IsKuraliIhlaliException e) {
+            ra.addFlashAttribute("hata", e.getMessage());
         }
         return "redirect:/admin/kurallar";
     }
 
     @PostMapping("/{id}/sil")
     public String sil(@PathVariable int id, RedirectAttributes ra) {
-        boolean tamamenSilindi = kuralService.sil(id);
-        ra.addFlashAttribute("bilgi", tamamenSilindi
-                ? "Kural tamamen silindi."
-                : "Bu kuralın geçmiş alarm/tespit kaydı olduğu için tamamen silinemedi; pasif duruma alındı.");
+        try {
+            boolean tamamenSilindi = kuralService.sil(id);
+            ra.addFlashAttribute("bilgi", tamamenSilindi
+                    ? "Kural tamamen silindi."
+                    : "Bu kuralın geçmiş alarm/tespit kaydı olduğu için tamamen silinemedi; pasif duruma alındı.");
+        } catch (IsKuraliIhlaliException e) {
+            ra.addFlashAttribute("hata", e.getMessage());
+        }
         return "redirect:/admin/kurallar";
     }
 

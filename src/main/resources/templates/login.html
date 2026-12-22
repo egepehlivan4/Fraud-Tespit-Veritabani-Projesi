@@ -9,6 +9,7 @@
         <p class="alt">Hesabınıza erişmek için e-posta ve şifrenizi girin.</p>
 
         <p th:if="${param.error}" class="hata">E-posta veya şifre hatalı.</p>
+        <p th:if="${param.pasif}" class="hata">Hesabınız pasif durumda. Yöneticiye başvurun.</p>
         <p th:if="${param.cikis}" class="bilgi">Çıkış yapıldı.</p>
 
         <form method="post" th:action="@{/login}">

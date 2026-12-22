@@ -12,9 +12,9 @@
 </div>
 
 <form class="form" method="post" th:action="@{/admin/kullanicilar}">
-    <label>Ad Soyad <input type="text" name="adSoyad" required></label>
+    <label>Ad Soyad <input type="text" name="adSoyad" required pattern=".*\S.*" title="Boş bırakılamaz"></label>
     <label>Email <input type="email" name="email" required></label>
-    <label>Şifre <input type="password" name="sifre" required></label>
+    <label>Şifre <input type="password" name="sifre" required pattern=".*\S.*" title="Boş bırakılamaz"></label>
     <label>Rol
         <select name="rolId" required>
             <option th:each="r : ${roller}" th:value="${r.id()}" th:text="${r.ad()}"></option>

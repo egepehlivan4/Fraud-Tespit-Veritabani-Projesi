@@ -36,15 +36,15 @@ public class KuralRepository {
                 kod, ad, puan, esik);
     }
 
-    /** kod kasten parametre degil — kuralin tipi olusturulduktan sonra degismez. */
-    public void guncelle(int id, String ad, int puan, BigDecimal esik, boolean aktif) {
-        jdbcTemplate.update("UPDATE kural SET ad = ?, puan = ?, esik = ?, aktif = ? WHERE id = ?",
+    /** kod kasten parametre degil — kuralin tipi olusturulduktan sonra degismez. @return guncellenen satir sayisi */
+    public int guncelle(int id, String ad, int puan, BigDecimal esik, boolean aktif) {
+        return jdbcTemplate.update("UPDATE kural SET ad = ?, puan = ?, esik = ?, aktif = ? WHERE id = ?",
                 ad, puan, esik, aktif, id);
     }
 
-    /** kural_ihlal kaydi varsa FK hatasi (DataIntegrityViolationException) verir. */
-    public void kalicaSil(int id) {
-        jdbcTemplate.update("DELETE FROM kural WHERE id = ?", id);
+    /** kural_ihlal kaydi varsa FK hatasi (DataIntegrityViolationException) verir. @return silinen satir sayisi */
+    public int kalicaSil(int id) {
+        return jdbcTemplate.update("DELETE FROM kural WHERE id = ?", id);
     }
 
     /** Mantiksal silme: kural kalir ama artik puan vermez. */

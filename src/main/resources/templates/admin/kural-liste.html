@@ -38,7 +38,7 @@
     <h2>Alarm eşiği</h2>
     <p class="bolum-alt">Toplam risk puanı bu değere ulaşan/geçen işlemler için alarm açılır (ALARM_ESIK).</p>
     <form class="filtre esik-form" method="post" th:action="@{/admin/kurallar/alarm-esik}">
-        <label>Eşik <input type="number" step="0.01" name="deger" th:value="${alarmEsik}" required></label>
+        <label>Eşik <input type="number" step="0.01" min="0.01" name="deger" th:value="${alarmEsik}" required></label>
         <button type="submit">Güncelle</button>
     </form>
 </section>

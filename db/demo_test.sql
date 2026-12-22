@@ -32,10 +32,16 @@ DO $$ BEGIN
 EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'Beklenen hata: %', SQLERRM;
 END $$;
 
--- 6) Kapanmış alarmın (4. adımdaki, en son açılan alarm) kararı değiştirilemez → trg_alarm_kilit
+-- 6) Kapanmış alarm (4. adımdaki, en son açılan) doğrudan UPDATE ile bile değiştirilemez → trg_alarm_kilit
+DO $$ DECLARE v_alarm INT := (SELECT max(id) FROM alarm); BEGIN
+  UPDATE alarm SET durum = 'TEMIZ' WHERE id = v_alarm;
+EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'Beklenen hata (trigger): %', SQLERRM;
+END $$;
+
+-- 6b) Aynı alarma procedure ile karar da verilemez → sp_alarm_karar BEKLIYOR kontrolü
 DO $$ DECLARE v_alarm INT := (SELECT max(id) FROM alarm); BEGIN
   CALL sp_alarm_karar(v_alarm, 2, 'TEMIZ');
-EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'Beklenen hata: %', SQLERRM;
+EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'Beklenen hata (procedure): %', SQLERRM;
 END $$;
 
 -- 7) HIZ + GECE: Mehmet gece 3 dakikada 3 işlem, sonuncusu yüklü → 90 puan, alarm

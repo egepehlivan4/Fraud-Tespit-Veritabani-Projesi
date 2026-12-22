@@ -4,10 +4,14 @@ import com.fraud.detector.security.RoleBasedSuccessHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.ExceptionMappingAuthenticationFailureHandler;
+
+import java.util.Map;
 
 @Configuration
 @EnableWebSecurity
@@ -37,6 +41,7 @@ public class SecurityConfig {
             .formLogin(form -> form
                 .loginPage("/login")
                 .successHandler(new RoleBasedSuccessHandler())
+                .failureHandler(girisHatasiYonlendirici())
                 .permitAll()
             )
             .logout(logout -> logout
@@ -45,5 +50,17 @@ public class SecurityConfig {
                 .permitAll()
             );
         return http.build();
+    }
+
+    /**
+     * Pasif (aktif = false) hesap icin ayri mesaj: /login?pasif. Diger hatalar /login?error.
+     * Not: Spring Security pasiflik kontrolunu sifreden once yapar; pasif hesapta sifre
+     * yanlis olsa da bu mesaj gorunur (demo icin bilincli tercih).
+     */
+    private ExceptionMappingAuthenticationFailureHandler girisHatasiYonlendirici() {
+        ExceptionMappingAuthenticationFailureHandler h = new ExceptionMappingAuthenticationFailureHandler();
+        h.setDefaultFailureUrl("/login?error");
+        h.setExceptionMappings(Map.of(DisabledException.class.getName(), "/login?pasif"));
+        return h;
     }
 }

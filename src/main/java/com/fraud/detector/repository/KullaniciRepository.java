@@ -52,10 +52,10 @@ public class KullaniciRepository {
                 Integer.class, adSoyad, email, sifreHash, rolId);
     }
 
-    /** Yeni sifre bos (null) ise mevcut sifre korunur. */
-    public void guncelle(int id, String adSoyad, String email, int rolId, boolean aktif,
+    /** Yeni sifre bos (null) ise mevcut sifre korunur. @return guncellenen satir sayisi */
+    public int guncelle(int id, String adSoyad, String email, int rolId, boolean aktif,
                           String yeniSifreHashYadaNull) {
-        jdbcTemplate.update("""
+        return jdbcTemplate.update("""
                 UPDATE kullanici
                 SET ad_soyad = ?, email = ?, rol_id = ?, aktif = ?,
                     sifre_hash = COALESCE(?, sifre_hash)
@@ -63,9 +63,9 @@ public class KullaniciRepository {
                 """, adSoyad, email, rolId, aktif, yeniSifreHashYadaNull, id);
     }
 
-    /** Islem gecmisi varsa (islem.kart_id FK) DataIntegrityViolationException firlatir. */
-    public void kalicaSil(int id) {
-        jdbcTemplate.update("DELETE FROM kullanici WHERE id = ?", id);
+    /** Islem gecmisi varsa (islem.kart_id FK) DataIntegrityViolationException firlatir. @return silinen satir sayisi */
+    public int kalicaSil(int id) {
+        return jdbcTemplate.update("DELETE FROM kullanici WHERE id = ?", id);
     }
 
     /** Mantiksal silme: kayit kalir, kullanici giris yapamaz. */

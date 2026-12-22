@@ -1,5 +1,6 @@
 package com.fraud.detector.service;
 
+import com.fraud.detector.common.IsKuraliIhlaliException;
 import com.fraud.detector.model.Isyeri;
 import com.fraud.detector.model.Kategori;
 import com.fraud.detector.model.Sehir;
@@ -39,10 +40,14 @@ public class IsyeriService {
     }
 
     public void guncelle(int id, String ad, int kategoriId, int sehirId) {
-        isyeriRepository.guncelle(id, ad, kategoriId, sehirId);
+        if (isyeriRepository.guncelle(id, ad, kategoriId, sehirId) == 0) {
+            throw new IsKuraliIhlaliException("İşyeri bulunamadı.");
+        }
     }
 
     public void sil(int id) {
-        isyeriRepository.sil(id);
+        if (isyeriRepository.sil(id) == 0) {
+            throw new IsKuraliIhlaliException("İşyeri bulunamadı.");
+        }
     }
 }
