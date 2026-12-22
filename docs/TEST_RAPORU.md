@@ -13,30 +13,33 @@ Kanıt türü: **ölçüldü** = bu oturumda komut çıktısıyla görüldü; **
 
 ---
 
-## 0. v2.2 sonrası durum (22.12.2026, 11:00–11:10)
+## 0. v2.2 sonrası durum (22.12.2026)
 
 Bu raporun §1–§4'ü v2.1 (8d5f748) üzerinde yapılan testtir. Bulgular `v2.2-duzeltmeler` dalında
-3 commit'le düzeltildi: `6bd1235` (kritik), `766f7f0` (küçükler), `b6ced6b` (belgeler).
-Sonra `scripts/demo-reset.sh` → `mvn test` → `db/normalizasyon.sql` + `db/demo_test.sql` çalıştırıldı.
-Ardından ikinci bir reset yapıldı ve DEMO.md 1–12 arayüzden (curl, yukarıdaki yöntemle) yeniden oynandı. Hepsi ölçüldü.
+düzeltildi: `6bd1235` (kritik), `766f7f0` (küçükler), `b6ced6b` (belgeler), sonra iki inceleme turu (BHR + Codex):
+`6ae1791` (procedure ile trigger mesajları ayrıldı) ve bunu izleyen commit (iade idempotent, bozuk tarih 400).
+Aşağıdaki ölçümler bu son commit'in kodu üzerinde alındı: `scripts/demo-reset.sh` → `mvn test` →
+`db/demo_test.sql` + `db/normalizasyon.sql`; ardından ikinci bir reset yapıldı ve DEMO.md 1–8 akışı, kritik senaryo ve bozuk
+tarih arayüzden (curl, yukarıdaki yöntemle) yeniden oynandı. DEMO 9–12 ve küçük düzeltmelerin arayüz kontrolleri
+`766f7f0` üzerinde yapıldı; sonraki commit'ler o kodlara dokunmadı.
 
 | Kontrol | Sonuç |
 |---|---|
-| `mvn test` | **43 test, 0 hata** (Regresyon 17, Crud 14, RolYetki 5, VeriHatasiCozumleyici 3, MusteriIslem 2, AdminSimulator 2). Yeni 9 test |
-| Yeni 3 çift iade testi eski şemada (8d5f748'in `fraud_db.sql`'i) | Üçü de **düştü**: testler hatayı gerçekten yakalıyor |
-| `normalizasyon.sql`, `demo_test.sql` | İkisi de exit 0. demo_test adım 6 (doğrudan UPDATE, trigger): "Alarm 16 zaten FRAUD olarak kapatılmış"; adım 6b (procedure): "Alarm 16 için zaten karar verilmiş (FRAUD)" |
+| `mvn test` | **44 test, 0 hata** (Regresyon 18, Crud 14, RolYetki 5, VeriHatasiCozumleyici 3, MusteriIslem 2, AdminSimulator 2). Yeni 10 test |
+| Yeni 3 çift iade testi eski şemada (8d5f748'in `fraud_db.sql`'i) | Üçü de **düştü**: testler hatayı gerçekten yakalıyor. `fraudSonucuIkiKezUygulansaBileParaBirKezIadeEdilir` da idempotent olmayan eski fonksiyonda düştü (beklenen 49750, gelen 58750) |
+| `normalizasyon.sql`, `demo_test.sql` | İkisi de exit 0. demo_test adım 6 (doğrudan UPDATE, trigger): "Alarm 17 zaten FRAUD olarak kapatılmış"; adım 6b (procedure): "Alarm 17 için zaten karar verilmiş (FRAUD)" (alarm id'si sequence'e göre değişir) |
 | DEMO.md 1–12 | Bütün mesajlar ve sayılar tuttu (105 / 49.885,00 ₺ / 75 / 30 / 16000→20000 / rapor 2 satır). 9–10. adımlarda yeni metinler DEMO.md ile birebir |
 | Menü sayfaları (3 rol, form ve düzenle sayfaları, alarm detayı) | 20 sayfanın 20'si 200 |
 
 | Bulgu | Durum | Arayüzde görülen (ölçüldü) |
 |---|---|---|
-| **H-1** çift iade | **DÜZELDİ** | 7. adımdan sonra aynı FRAUD tekrar → "Alarm 2 için zaten karar verilmiş (FRAUD)", Zeynep 20000 kaldı. Müşterinin kapattığı alarm 1'e analist FRAUD → "Alarm 1 için zaten karar verilmiş (FRAUD)", Ayşe'nin bakiyesi değişmedi, `karar_veren_id` 3 kaldı. Olmayan alarm (999) → ekranda "Alarm bulunamadı." (procedure "Alarm 999 bulunamadı" der, ama yönlendirilen detay sayfası kendi mesajını gösterir). Trigger ayrıca doğrudan UPDATE'i reddeder (test + demo_test adım 6) |
+| **H-1** çift iade | **DÜZELDİ** | 7. adımdan sonra aynı FRAUD tekrar → "Alarm 2 için zaten karar verilmiş (FRAUD)", Zeynep 20000 kaldı. Müşterinin kapattığı alarm 1'e analist FRAUD → "Alarm 1 için zaten karar verilmiş (FRAUD)", Ayşe'nin bakiyesi değişmedi, `karar_veren_id` 3 kaldı. Olmayan alarm (999) → ekranda "Alarm bulunamadı." (procedure "Alarm 999 bulunamadı" der, ama yönlendirilen detay sayfası kendi mesajını gösterir). Trigger ayrıca doğrudan UPDATE'i reddeder (test + demo_test adım 6). Kök neden de kapatıldı: `fn_fraud_sonucu_uygula` yalnız ONAYLANDI işlemi reddedip iade eder; doğrudan iki kez çağrılsa bile para bir kez iade edilir (test) |
 | H-2 / B-2 reset uyarısı | DÜZELDİ | README Kurulum + Testler, DEMO.md sonu |
 | H-3 eşikler | DÜZELDİ | Alarm eşiği 0 / −5 → "Girilen değer izin verilen aralığın/listenin dışında." (`CHECK (deger > 0)`). HIZ eşiği boş → "HIZ kuralı için 0'dan büyük bir eşik girilmeli."; yeni IMKANSIZ_SEYAHAT eşiksiz → aynı tür mesaj |
 | H-4 boş değerler | DÜZELDİ | İşyeri / kural / kullanıcı adı "   " → "Ad boş bırakılamaz." (`CHECK (btrim(ad) <> '')` + form `pattern`). Boş şifre → "Şifre boş olamaz." "epostadegil" → "Geçerli bir e-posta adresi girin." |
 | H-5 olmayan id | DÜZELDİ | İşyeri sil/güncelle, kural sil, kullanıcı sil/güncelle (id 999) → "… bulunamadı." |
 | H-6 pasif kullanıcı | KISMEN | Giriş → `/login?pasif`, "Hesabınız pasif durumda. Yöneticiye başvurun." Açık oturumun sürmesi düzeltilmedi, DEMO.md 9'da yazılı. Not: Spring Security pasifliği şifreden önce kontrol eder; pasif hesapta şifre yanlış olsa da bu mesaj çıkar (hesabın pasif olduğu şifresiz öğrenilebilir; demo için bilinçli, `SecurityConfig` yorumunda yazılı) |
-| H-7 Whitelabel | DÜZELDİ | Girişli `/` → rolün ana sayfası. `?bas=abc` → 500 "Beklenmeyen bir hata oluştu". `?sayfa=abc` ve `/yok` → "Sayfa bulunamadı veya istek geçersiz" (`error/4xx.html`, `5xx.html`) |
+| H-7 Whitelabel | DÜZELDİ | Girişli `/` → rolün ana sayfası. `?bas=abc` (İşlemlerim ve Raporlar) → 400 "Sayfa bulunamadı veya istek geçersiz" (`@DateTimeFormat` ile bağlama; önceki koşuda 500'dü). `?sayfa=abc` ve `/yok` → aynı 4xx sayfası (`error/4xx.html`, `5xx.html`). Geçerli tarih filtresi ve sayfalama bağlantısı çalışıyor |
 | H-8 mesajlar | DÜZELDİ | Kategori 99 ve Kızılay Market silme → "İşlem yapılamadı: bu kayıt başka bir tabloda kullanılıyor ya da seçilen bağlantılı kayıt yok." 150 karakter ad → "Girilen değer çok uzun." Karar vermiş analist → "…geçmiş kayıtları (işlem ya da alarm kararı)…" |
 | H-9 e-posta büyük/küçük harf | **AÇIK** (şema değişikliği, onay bekliyor) | `UNIQUE (lower(email))` + girişte `lower()` |
 | H-10 rol değişikliği | DÜZELDİ | Müşteri→analist ve analist→müşteri → "Müşteri rolü sonradan değiştirilemez; yeni kullanıcı ekleyin." ANALIST↔ADMIN serbest (kodda okundu, denenmedi) |

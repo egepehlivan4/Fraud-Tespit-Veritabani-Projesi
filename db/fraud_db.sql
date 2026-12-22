@@ -252,14 +252,20 @@ $$ LANGUAGE plpgsql;
 -- fn_fraud_sonucu_uygula: işlem fraud çıktığında kartı BLOKE eder, işlemi
 -- REDDEDILDI yapar, tutarı hesaba iade eder. sp_alarm_karar ve
 -- sp_musteri_teyit aynı adımları uygular; kod tekrarı olmasın diye tek yerde.
+-- Tekrar çağrılırsa hiçbir şey yapmaz: yalnız ONAYLANDI işlem reddedilip iade
+-- edilir, böylece para hangi yoldan gelinirse gelinsin bir kez iade edilir.
 CREATE FUNCTION fn_fraud_sonucu_uygula(p_islem_id BIGINT) RETURNS VOID AS $$
 DECLARE
     v_islem islem%ROWTYPE;
 BEGIN
-    SELECT * INTO v_islem FROM islem WHERE id = p_islem_id;
+    UPDATE islem SET durum = 'REDDEDILDI'
+    WHERE id = p_islem_id AND durum = 'ONAYLANDI'
+    RETURNING * INTO v_islem;
+    IF NOT FOUND THEN
+        RETURN;                                   -- zaten reddedilmiş (iade yapılmış)
+    END IF;
 
-    UPDATE kart  SET durum = 'BLOKE'      WHERE id = v_islem.kart_id;
-    UPDATE islem SET durum = 'REDDEDILDI' WHERE id = v_islem.id;
+    UPDATE kart  SET durum = 'BLOKE' WHERE id = v_islem.kart_id;
     UPDATE hesap SET bakiye = bakiye + v_islem.tutar
     WHERE id = (SELECT hesap_id FROM kart WHERE id = v_islem.kart_id);
 END;
@@ -394,7 +400,7 @@ BEGIN
 
     UPDATE alarm
     SET durum = p_karar, karar_veren_id = p_analist_id, karar_tarihi = NOW()
-    WHERE id = p_alarm_id;               -- trg_alarm_kilit ikinci güvence (doğrudan UPDATE / yarış)
+    WHERE id = p_alarm_id;               -- trg_alarm_kilit: procedure dışı doğrudan UPDATE'e ve sp_musteri_teyit yarışına karşı güvence
 
     IF p_karar = 'FRAUD' THEN
         PERFORM fn_fraud_sonucu_uygula((SELECT islem_id FROM alarm WHERE id = p_alarm_id));

@@ -3,6 +3,7 @@ package com.fraud.detector.web;
 import com.fraud.detector.service.RaporService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -20,11 +21,12 @@ public class AnalistRaporController {
     }
 
     @GetMapping
-    public String sehirKategori(@RequestParam(required = false) String bas,
-                                 @RequestParam(required = false) String bit,
+    public String sehirKategori(@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bas,
+                                 @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bit,
                                  Model model) {
-        LocalDate basTarih = (bas == null || bas.isBlank()) ? LocalDate.now().minusDays(90) : LocalDate.parse(bas);
-        LocalDate bitTarih = (bit == null || bit.isBlank()) ? LocalDate.now() : LocalDate.parse(bit);
+        // @DateTimeFormat: bozuk tarih (?bas=abc) 500 yerine 400 (error/4xx.html) dondurur
+        LocalDate basTarih = bas == null ? LocalDate.now().minusDays(90) : bas;
+        LocalDate bitTarih = bit == null ? LocalDate.now() : bit;
 
         model.addAttribute("satirlar", raporService.sehirKategoriRaporu(basTarih, bitTarih));
         model.addAttribute("bas", basTarih);

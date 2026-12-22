@@ -9,6 +9,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -56,17 +57,14 @@ public class MusteriIslemController {
 
     @GetMapping("/islemlerim")
     public String islemlerim(@RequestParam(required = false) Integer kartId,
-                              @RequestParam(required = false) String bas,
-                              @RequestParam(required = false) String bit,
+                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bas,
+                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate bit,
                               @RequestParam(defaultValue = "1") int sayfa,
                               Model model, @AuthenticationPrincipal AppUserPrincipal kullanici) {
-        LocalDate basTarih = (bas == null || bas.isBlank()) ? null : LocalDate.parse(bas);
-        LocalDate bitTarih = (bit == null || bit.isBlank()) ? null : LocalDate.parse(bit);
-
         model.addAttribute("islemler",
-                musteriIslemService.gecmis(kullanici.getId(), kartId, basTarih, bitTarih, sayfa));
+                musteriIslemService.gecmis(kullanici.getId(), kartId, bas, bit, sayfa));
         model.addAttribute("toplamSayfa",
-                musteriIslemService.gecmisToplamSayfa(kullanici.getId(), kartId, basTarih, bitTarih));
+                musteriIslemService.gecmisToplamSayfa(kullanici.getId(), kartId, bas, bit));
         model.addAttribute("sayfa", Math.max(sayfa, 1));
         model.addAttribute("kartlar", musteriIslemService.kartlarim(kullanici.getId()));
         model.addAttribute("secilenKart", kartId);

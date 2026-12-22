@@ -263,6 +263,19 @@ class RegresyonSenaryoTest {
                 .isEqualTo(3);
     }
 
+    @Test
+    void fraudSonucuIkiKezUygulansaBileParaBirKezIadeEdilir() {
+        BigDecimal onceBakiye = bakiye(1);
+        long supheli = imkansizSeyahatKur();
+
+        // procedure'leri atlayip yardimci fonksiyonu dogrudan iki kez cagir
+        jdbc.queryForList("SELECT fn_fraud_sonucu_uygula(?)", supheli);
+        jdbc.queryForList("SELECT fn_fraud_sonucu_uygula(?)", supheli);
+
+        assertThat(bakiye(1)).isEqualByComparingTo(onceBakiye.subtract(new BigDecimal("250")));
+        assertThat(kartDurum(1)).isEqualTo("BLOKE");
+    }
+
     // ---------- trg_alarm_kilit (procedure'u atlayan dogrudan UPDATE) ----------
 
     @Test

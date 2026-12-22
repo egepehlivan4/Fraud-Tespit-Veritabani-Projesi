@@ -1,7 +1,7 @@
 # İster Kontrolü — BMT-311 Fraud Tespit Sistemi
 
 Her ister için: nasıl sağlandığı ve kanıtı (dosya / ekran / test).
-`scripts/demo-reset.sh` sonrası `mvn test` → 6 test sınıfı, 43 test, 0 hata.
+`scripts/demo-reset.sh` sonrası `mvn test` → 6 test sınıfı, 44 test, 0 hata.
 
 ## Özet tablo
 
@@ -32,7 +32,7 @@ Kart yönetim ekranı yoktur; kart, müşteri eklenince otomatik açılır ve fr
 
 | Procedure | Ne yapar | Ekran | Java | Test |
 |---|---|---|---|---|
-| `sp_alarm_karar(alarm, analist, karar)` | Yalnız ANALIST/ADMIN ve yalnız BEKLIYOR alarm (kapalıysa "Alarm N için zaten karar verilmiş (X)", yoksa "Alarm N bulunamadı"); alarmı FRAUD/TEMIZ kapatır. FRAUD: kart BLOKE, işlem REDDEDILDI, tutar bir kez iade (`fn_fraud_sonucu_uygula`) | Analist → Alarm detay → "TEMIZ" / "FRAUD" | `AlarmRepository.karar` | `analistKarari_*`, `kapaliAlarmKarariDegistirilemez`, `olmayanAlarmaKararVerilemez`, `analistAyniFraudKarariniTekrarGonderir_*`, `musteriBenYapmadimDedikSonraAnalistFraudDer_*` |
+| `sp_alarm_karar(alarm, analist, karar)` | Yalnız ANALIST/ADMIN ve yalnız BEKLIYOR alarm (kapalıysa "Alarm N için zaten karar verilmiş (X)", yoksa "Alarm N bulunamadı"); alarmı FRAUD/TEMIZ kapatır. FRAUD: kart BLOKE, işlem REDDEDILDI, tutar bir kez iade (`fn_fraud_sonucu_uygula`) | Analist → Alarm detay → "TEMIZ" / "FRAUD" | `AlarmRepository.karar` | `analistKarari_*`, `kapaliAlarmKarariDegistirilemez`, `olmayanAlarmaKararVerilemez`, `fraudSonucuIkiKezUygulansaBileParaBirKezIadeEdilir`, `analistAyniFraudKarariniTekrarGonderir_*`, `musteriBenYapmadimDedikSonraAnalistFraudDer_*` |
 | `sp_musteri_teyit(alarm, kullanici, onay)` | Yalnız kendi ve BEKLIYOR alarmı (IDOR koruması). "Ben yaptım" → TEMIZ; "Ben yapmadım" → FRAUD + blok + iade | Müşteri → Onay Bekleyenler | `AlarmRepository.teyitEt` | `musteriTeyidi_*`, `RolYetkiTest.musteri_baskasininAlarminiYanitlayamaz_IDOR` |
 
 ## 6) Trigger'lar (3)
@@ -56,7 +56,7 @@ HIZ (10 dakikada eşik kadar işlem), IMKANSIZ_SEYAHAT (önceki işlemin şehrin
 - 3NF: geçişli bağımlılık zinciri `islem_id → kart_no → iban → email → ad_soyad, rol` → `rol, kullanici, hesap, kart, sehir, kategori, isyeri, islem, alarm`
 - BCNF: her tablonun belirleyicileri aday anahtar
 - 4NF: **varsayımsal örnek** (asıl şemada cihaz tablosu yok): `hesap_kart_cihaz_eski` → `hesap_kart_4nf` + `hesap_cihaz_4nf`, kayıpsız birleşim kontrol sorgusu
-- Bilinçli denormalizasyon yalnız iki yerde: `alarm.toplam_puan` (karar anındaki puan sabitlenir) ve `hesap.bakiye` (açılış bakiyesi işlemlerden türetilemez); ikisini de güncel tutan trigger/fonksiyon yorumda yazılı.
+- Bilinçli denormalizasyon yalnız iki yerde: `alarm.toplam_puan` (alarm listesi puana göre sıralandığı için her satırda JOIN + SUM yapmamak; puanlar zaten `kural_ihlal.puan`'da sabit) ve `hesap.bakiye` (açılış bakiyesi işlemlerden türetilemez); ikisini de güncel tutan trigger/fonksiyon yorumda yazılı.
 
 ## 8–9) Giriş paneli ve kullanıcı tipleri
 
@@ -81,7 +81,7 @@ Giriş sonrası `RoleBasedSuccessHandler` rolün ana sayfasına yönlendirir. Ya
 
 ## Doğrulama
 
-- `scripts/demo-reset.sh` → `mvn test`: 43 test geçer (`RegresyonSenaryoTest` 17, `CrudTest` 14, `RolYetkiTest` 5,
+- `scripts/demo-reset.sh` → `mvn test`: 44 test geçer (`RegresyonSenaryoTest` 18, `CrudTest` 14, `RolYetkiTest` 5,
   `VeriHatasiCozumleyiciTest` 3, `MusteriIslemServiceTest` 2, `AdminSimulatorServiceTest` 2).
 - `psql -d frauddb -f db/demo_test.sql`: arayüz akışının SQL hâli (sonunda ROLLBACK). Ayşe'nin kartı AKTIF olmalı:
   `scripts/demo-reset.sh`'tan sonra, arayüz demosundan önce çalıştırın.
