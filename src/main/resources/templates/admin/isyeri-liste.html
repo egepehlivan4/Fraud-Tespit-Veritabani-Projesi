@@ -14,6 +14,12 @@
 
 <div th:replace="~{fragments/layout :: flash}"></div>
 
+<form class="filtre" method="get" th:action="@{/admin/isyeriler}">
+    <label>Ad, kategori ya da şehir <input type="text" name="ara" th:value="${ara}"></label>
+    <button type="submit">Ara</button>
+    <a class="dugme sessiz" th:href="@{/admin/isyeriler}">Temizle</a>
+</form>
+
 <table>
     <tr><th>Id</th><th>Ad</th><th>Kategori</th><th>Şehir</th><th></th></tr>
     <tr th:each="y : ${isyeriler}">
@@ -29,7 +35,8 @@
             </form>
         </td>
     </tr>
-    <tr th:if="${isyeriler.isEmpty()}"><td colspan="5" class="bos">Kayıt yok.</td></tr>
+    <tr th:if="${isyeriler.isEmpty()}"><td colspan="5" class="bos"
+        th:text="${#strings.isEmpty(#strings.trim(ara))} ? 'Kayıt yok.' : 'Aramanızla eşleşen işyeri bulunamadı.'"></td></tr>
 </table>
 </main>
 </body>

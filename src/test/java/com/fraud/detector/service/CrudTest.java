@@ -114,6 +114,26 @@ class CrudTest {
     }
 
     @Test
+    void isyeriArama_adKategoriSehirVeHarfDuyarsiz() {
+        assertThat(isyeriService.ara("kızılay")).extracting(y -> y.ad()).containsExactly("Kızılay Market");
+        assertThat(isyeriService.ara("MARKET")).extracting(y -> y.ad())
+                .containsExactlyInAnyOrder("Kızılay Market", "Kadıköy Market");      // ad + kategori
+        assertThat(isyeriService.ara("kuyumcu")).hasSize(2);                         // kategori
+        assertThat(isyeriService.ara("izmir")).extracting(y -> y.sehirAdi())          // sehir, i → İ
+                .isNotEmpty().allMatch("İzmir"::equals);
+    }
+
+    @Test
+    void isyeriArama_bosSonucsuzVeTekTirnak() {
+        int toplam = isyeriService.listele().size();
+        assertThat(isyeriService.ara(null)).hasSize(toplam);
+        assertThat(isyeriService.ara("   ")).hasSize(toplam);
+        assertThat(isyeriService.ara("olmayan-isyeri-xyz")).isEmpty();
+        assertThat(isyeriService.ara("'")).isEmpty();
+        assertThat(isyeriService.ara("' OR '1'='1")).isEmpty();
+    }
+
+    @Test
     void islemiOlanIsyeriSilinemez_FK() {
         assertThatThrownBy(() -> isyeriService.sil(1)).isInstanceOf(DataIntegrityViolationException.class);
     }

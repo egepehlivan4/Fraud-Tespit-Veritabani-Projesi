@@ -26,6 +26,8 @@ Her ister için: nasıl sağlandığı ve kanıtı (dosya / ekran / test).
 | İşyeri | `/admin/isyeriler/yeni` | `/admin/isyeriler` | "Düzenle" | "Sil": işlemi olan işyeri FK nedeniyle silinmez; "İşlem yapılamadı: bu kayıt başka bir tabloda kullanılıyor…" mesajı (`VeriHatasiCozumleyici`) |
 | Kural | `/admin/kurallar/yeni` (5 kural tipinden biri) | `/admin/kurallar` (+ alarm eşiği formu, `ayar` tablosu) | "Düzenle": ad, puan, eşik, aktif | "Sil": `kural_ihlal` kaydı varsa **pasif** yapılır, yoksa silinir (`KuralService.sil`) |
 
+**Arama:** İşyerleri listesinin üstündeki kutu (`/admin/isyeriler?ara=market`) işyeri adı, kategori adı ve şehir adında büyük/küçük harf duyarsız arar (`IsyeriRepository.ara`, `ILIKE ?` parametreli; boş kutu tüm listeyi getirir).
+
 Kart yönetim ekranı yoktur; kart, müşteri eklenince otomatik açılır ve fraud kararıyla BLOKE olur.
 
 ## 5) Stored procedure'ler (2)

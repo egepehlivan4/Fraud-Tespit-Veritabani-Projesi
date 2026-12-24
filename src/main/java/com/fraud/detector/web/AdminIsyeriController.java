@@ -24,8 +24,9 @@ public class AdminIsyeriController {
     }
 
     @GetMapping
-    public String listele(Model model) {
-        model.addAttribute("isyeriler", isyeriService.listele());
+    public String listele(@RequestParam(required = false) String ara, Model model) {
+        model.addAttribute("isyeriler", isyeriService.ara(ara));
+        model.addAttribute("ara", ara);
         return "admin/isyeri-liste";
     }
 
