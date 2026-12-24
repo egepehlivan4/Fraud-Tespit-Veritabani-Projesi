@@ -46,6 +46,14 @@ public class IsyeriRepository {
         return jdbcTemplate.query(TEMEL_SORGU + " ORDER BY y.id", ISYERI);
     }
 
+    // Isyeri adi, kategori adi ya da sehir adinda buyuk/kucuk harf duyarsiz (ILIKE) parca arar.
+    // Kelime ? ile parametre olarak gider, SQL'e eklenmez: tek tirnak vb. SQL injection yapamaz.
+    public List<Isyeri> ara(String kelime) {
+        String desen = "%" + kelime + "%";
+        return jdbcTemplate.query(TEMEL_SORGU + " WHERE y.ad ILIKE ? OR k.ad ILIKE ? OR s.ad ILIKE ? ORDER BY y.id",
+                ISYERI, desen, desen, desen);
+    }
+
     public Optional<Isyeri> bul(int id) {
         return jdbcTemplate.query(TEMEL_SORGU + " WHERE y.id = ?", ISYERI, id).stream().findFirst();
     }

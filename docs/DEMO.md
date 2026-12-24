@@ -116,6 +116,8 @@ bakar).
 
 ## 10) CRUD 2 — İşyeri (Admin)
 
+- **İşyerleri** → arama kutusuna **market** → "Ara": Kızılay Market ve Kadıköy Market listelenir (ad ya da kategoride geçer);
+  **izmir** → İzmir'deki işyerleri; **xyz** → *"Aramanızla eşleşen işyeri bulunamadı."*; "Temizle" → tüm liste.
 - **İşyerleri** → "Yeni işyeri": **Demo Kafe**, kategori Restoran, şehir Ankara → *"İşyeri eklendi."*
 - **Düzenle** → ad **Demo Kafe Kızılay** → *"İşyeri güncellendi."*
 - **Sil** → *"İşyeri silindi."*

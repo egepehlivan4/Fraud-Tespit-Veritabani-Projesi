@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -27,6 +29,17 @@ class RolYetkiTest {
 
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;
+
+    @Test
+    @WithUserDetails("admin@demo.com")
+    void isyeriArama_kelimeKutudaKalirVeSonucsuzMesaji() throws Exception {
+        mvc.perform(get("/admin/isyeriler").param("ara", "yok'xyz"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"yok&#39;xyz\"")))
+                .andExpect(content().string(containsString("Aramanızla eşleşen işyeri bulunamadı.")));
+        mvc.perform(get("/admin/isyeriler").param("ara", "   "))
+                .andExpect(content().string(containsString("Kızılay Market")));
+    }
 
     @Test
     void girisYapmayanLogineYonlendirilir() throws Exception {

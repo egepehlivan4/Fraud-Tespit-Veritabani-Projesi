@@ -23,6 +23,14 @@ public class IsyeriService {
         return isyeriRepository.listele();
     }
 
+    /** Bos ya da yalniz bosluk ise tum liste; degilse kirpilmis kelimeyle arama. */
+    public List<Isyeri> ara(String kelime) {
+        if (kelime == null || kelime.isBlank()) {
+            return isyeriRepository.listele();
+        }
+        return isyeriRepository.ara(kelime.strip());
+    }
+
     public List<Kategori> kategoriler() {
         return isyeriRepository.kategoriler();
     }
