@@ -179,6 +179,10 @@ class FraudAsistaniTest {
     void alarmDetayindaAsistanKarti() throws Exception {
         mvc.perform(get("/analist/alarmlar/" + alarmAc(1))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Yüksek risk")))
+                .andExpect(content().string(containsString("aria-label=\"Toplam risk puanı 115\"")))
+                .andExpect(content().string(containsString("stroke-dasharray=\"100 100\"")))
+                .andExpect(content().string(containsString("Diğer alarmları")))
+                .andExpect(content().string(containsString("Bunlardan FRAUD")))
                 .andExpect(content().string(containsString("İmkânsız seyahat")))
                 .andExpect(content().string(containsString("Bu bir öneridir, kararı analist verir.")));
     }

@@ -102,12 +102,12 @@ Trigger ve procedure'lerden gelen hata mesajlarında kodun kendisi görünür (�
 - **Alarmlar** → Bekliyor filtresi → **Zeynep Demir / Trabzon Kuyumcu / 4.000,00 ₺ / 75** satırı
 - Detayda solda alarm kartı, sağda **Fraud Asistanı** kartı: dairesel risk göstergesinde **75**, **Orta risk** (60–99 puan; 100 ve üstü **Yüksek risk**, halka 100 puanda tam dolar),
   tetiklenen kurallar (`fn_alarm_aciklama`): Ortalamanın üzerinde tutar +40, Gece saatinde işlem +20,
-  İlk kez kullanılan işyeri +15; müşterinin diğer alarmları ve bunlardan Fraud olanlar (0 / 0) ve
+  İlk kez kullanılan işyeri +15; müşterinin diğer alarmları ve bunlardan FRAUD olanlar (0 / 0) ve
   "Bu bir öneridir, kararı analist verir." Altında müşterinin son işlemleri.
 - Asistan kural tabanlıdır: puanları veritabanındaki trigger verir, ekran yalnız özetler.
 - **"Fraud — kartı blokla"** → *"Karar kaydedildi: Fraud"* (`sp_alarm_karar`). Kart bloke, işlem reddedildi, 4000 ₺ iade.
 - Karar butonları kaybolur. Kapanmış alarma yeniden karar verilemez — **aynı karar bile**: eski sayfadan
-  ya da ikinci sekmeden tekrar "Fraud"a basılırsa *"Alarm 2 için zaten karar verilmiş (FRAUD)"* çıkar, para
+  ya da ikinci sekmeden tekrar "Fraud"a basılırsa *"Alarm N için zaten karar verilmiş (FRAUD)"* çıkar, para
   ikinci kez iade edilmez (`sp_alarm_karar` BEKLIYOR kontrolü). Procedure atlanıp alarm doğrudan UPDATE edilse
   bile `trg_alarm_kilit` engeller: *"Alarm N zaten FRAUD olarak kapatılmış"*. (SQL ile göstermek için: demoya
   başlamadan önce, `scripts/demo-reset.sh`'tan hemen sonra `psql -d frauddb -f db/demo_test.sql` — adım 6 trigger,

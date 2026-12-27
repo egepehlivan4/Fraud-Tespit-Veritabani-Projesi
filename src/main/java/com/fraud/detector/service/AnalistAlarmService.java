@@ -30,9 +30,9 @@ public class AnalistAlarmService {
         return alarmRepository.listele(durumFiltre);
     }
 
-    /** Ana sayfa: en yuksek puanli 5 bekleyen alarm (liste sorgusu zaten puana gore sirali gelir). */
+    /** Ana sayfa: en yuksek puanli 5 bekleyen alarm. */
     public List<AlarmOzet> enRiskliBekleyenler() {
-        return alarmRepository.listele("BEKLIYOR").stream().limit(ANA_SAYFA_ALARM_SAYISI).toList();
+        return alarmRepository.enRiskliBekleyenler(ANA_SAYFA_ALARM_SAYISI);
     }
 
     public Optional<AlarmDetay> detay(int alarmId) {

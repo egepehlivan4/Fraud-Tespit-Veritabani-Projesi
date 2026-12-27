@@ -15,7 +15,7 @@
     <artifactId>fraud-detector</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>fraud-detector</name>
-    <description>BMT-311 donem projesi - Fraud Tespit Sistemi</description>
+    <description>BMT-311 donem projesi - FraudGuard (Fraud Tespit Sistemi)</description>
 
     <properties>
         <java.version>21</java.version>

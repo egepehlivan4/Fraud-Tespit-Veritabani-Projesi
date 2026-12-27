@@ -58,6 +58,7 @@
     /* cam yüzey: sol üstte ışık yansıması + yarı saydam beyaz, parlak üst kenar, renkli yumuşak gölge */
     --cam: radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 60%), rgba(255, 255, 255, .52);
     --cam-net: rgba(255, 255, 255, .86);
+    --cam-yogun: radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 60%), rgba(255, 255, 255, .82);   /* giriş formu, asistan, uyarı kartı */
     --cam-bulanik: blur(26px) saturate(180%);
     --cam-kenar: 1px solid rgba(255, 255, 255, .7);
     --golge: inset 0 1px 0 #fff, inset 0 0 20px rgba(255, 255, 255, .35),
@@ -105,7 +106,7 @@ strong, b { font-weight: 600; }
 }
 
 /* ---------- zemin: yavaşça gezinen beş renk lekesi (fragments/layout.html :: zemin) ----------
-   Bulanıklık filter ile değil gradyanla yapılır; yalnız transform oynadığı için ekran kartını yormaz. */
+   Bulanıklık filter ile değil gradyanla yapılır; lekelerin yalnız transform'u oynar. */
 .zemin { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
 .zemin i {
     position: absolute;
@@ -132,7 +133,7 @@ strong, b { font-weight: 600; }
     border-radius: var(--r-kart);
     box-shadow: var(--golge);
 }
-table, .form, .senaryolar, .kart.islemler, .kart:has(.islemler) {
+table, .form, .filtre, .senaryolar, .kart.islemler, .kart:has(.islemler) {
     background: var(--cam-net);
     -webkit-backdrop-filter: var(--cam-bulanik);
     backdrop-filter: var(--cam-bulanik);
@@ -141,8 +142,8 @@ table, .form, .senaryolar, .kart.islemler, .kart:has(.islemler) {
     box-shadow: var(--golge);
 }
 /* bulanıklaştıramayan tarayıcı ya da saydamlığı kapatan kullanıcı: neredeyse düz beyaz yüzey */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --cam: rgba(255, 255, 255, .92); } }
-@media (prefers-reduced-transparency: reduce) { :root { --cam: rgba(255, 255, 255, .96); --cam-net: #fff; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --cam: rgba(255, 255, 255, .92); --cam-yogun: rgba(255, 255, 255, .95); } }
+@media (prefers-reduced-transparency: reduce) { :root { --cam: rgba(255, 255, 255, .96); --cam-yogun: #fff; --cam-net: #fff; } }
 
 /* hareketi azalt: zemin, giriş sayfası ve geçişler durur, her şey son hâliyle görünür */
 @media (prefers-reduced-motion: reduce) {
@@ -331,7 +332,10 @@ input.gecersiz, select.gecersiz { border-color: var(--kirmizi); }
     flex-wrap: wrap;
     align-items: flex-end;
     gap: var(--b3);
+    width: fit-content;
+    max-width: 100%;
     margin-bottom: var(--b4);
+    padding: var(--b3) var(--b4) var(--b4);
 }
 .filtre label { margin: 0; font-size: var(--y12); font-weight: 500; color: var(--g-700); }
 .filtre input, .filtre select { height: 36px; margin-top: var(--b1); width: auto; min-width: 150px; }
@@ -393,7 +397,7 @@ td.tarih { white-space: nowrap; }
 td.eylem form { display: inline; margin: 0; }
 td.eylem select { display: inline-block; width: auto; height: 28px; margin: 0 var(--b1) 0 0; }
 td.eylem button { height: 28px; }
-tr.pasif td { color: var(--g-400); }
+tr.pasif td { color: var(--g-500); }
 tr.okunmamis td { font-weight: 500; }
 td.bos {
     padding: var(--b8) 0;
@@ -493,14 +497,14 @@ table.ozellik tr:hover > td { background: none; }
 .y2 { --derinlik: -14px; left: 300px; top: 0; width: 250px; rotate: 3deg; }
 .y3 { --derinlik: 24px; left: 128px; top: 196px; width: 336px; }
 .y2 .cam { animation-duration: 8.5s; }
-.y3 .cam { animation-duration: 6s; display: flex; align-items: center; gap: var(--b3); --cam: rgba(255, 255, 255, .74); }
+.y3 .cam { animation-duration: 6s; display: flex; align-items: center; gap: var(--b3); --cam: var(--cam-yogun); }
 .y3 strong { display: block; font-size: var(--y16); }
 .y3 .bas-harf { background: var(--kirmizi-zemin); color: var(--kirmizi); }
 .y3 .ikon { width: 20px; height: 20px; vertical-align: 0; }
 .mini-grafik { display: block; width: 100%; height: 72px; margin-top: var(--b3); overflow: visible; }
 @keyframes suzul { to { transform: translateY(-9px); } }
 
-.giris-ic { justify-self: center; width: 100%; max-width: 420px; padding: var(--b10) var(--b8); --cam: radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 60%), rgba(255, 255, 255, .64); }
+.giris-ic { justify-self: center; width: 100%; max-width: 420px; padding: var(--b10) var(--b8); --cam: var(--cam-yogun); }
 .giris-ic .marka { display: none; padding: 0 0 var(--b6); }
 .giris-ic h2 { margin-bottom: var(--b1); font-size: 28px; line-height: 36px; letter-spacing: -0.02em; }
 .giris .alt { color: var(--g-700); margin-bottom: var(--b6); }
@@ -523,7 +527,7 @@ table.ozellik tr:hover > td { background: none; }
 @keyframes belir { from { opacity: 0; } to { opacity: 1; } }
 @keyframes yuksel { from { opacity: 0; translate: 0 36px; } to { opacity: 1; translate: 0 0; } }
 
-@media (max-width: 980px) {
+@media (max-width: 1080px) {
     .giris { grid-template-columns: minmax(0, 420px); justify-content: center; padding: var(--b6) var(--b4); }
     .tanitim { display: none; }
     .giris-ic .marka { display: flex; }
@@ -545,6 +549,8 @@ table.ozellik tr:hover > td { background: none; }
 .sutun > .kart { flex: 1; }
 @media (max-width: 1080px) { .pano-ust, .pano-grafik { grid-template-columns: minmax(0, 1fr); } }
 
+/* bu iki kartın zemini opak: arkayı bulanıklaştırmak boşuna iş olur */
+.bakiye, .banka-karti { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .bakiye { display: flex; flex-direction: column; justify-content: center; }
 /* Banka kartı: koyu ve canlı, holografik renk geçişi. Fare üstündeyken hafifçe eğilir ve parlama
    fareyi izler (js/arayuz.js --ex/--ey açısını, --ix/--iy ışığın yerini yazar). Bloke kart gri ve düzdür. */
@@ -681,7 +687,7 @@ table.ozellik tr:hover > td { background: none; }
     margin: 0;
     padding: var(--b5);
     color: var(--g-900);
-    --cam: radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 60%), rgba(255, 255, 255, .74);
+    --cam: var(--cam-yogun);
     border-radius: 24px 24px 6px 24px;          /* sağ alt köşe: balon kuyruğu */
 }
 .asistan::backdrop { background: rgba(28, 26, 66, .28); }

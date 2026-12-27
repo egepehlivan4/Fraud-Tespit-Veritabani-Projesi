@@ -6,6 +6,7 @@ import com.fraud.detector.model.AlarmGecmisi;
 import com.fraud.detector.model.AlarmOzet;
 import com.fraud.detector.model.BekleyenOnay;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -26,27 +27,35 @@ public class AlarmRepository {
             JOIN isyeri y ON y.id = i.isyeri_id
             """;
 
+    private static final RowMapper<AlarmOzet> ALARM_OZET = (rs, n) -> new AlarmOzet(
+            rs.getInt("id"),
+            rs.getTimestamp("tarih").toLocalDateTime(),
+            rs.getString("isyeri_adi"),
+            rs.getString("sahip"),
+            rs.getBigDecimal("tutar"),
+            rs.getInt("toplam_puan"),
+            rs.getString("durum"),
+            (Boolean) rs.getObject("musteri_teyit"));
+
     private final JdbcTemplate jdbcTemplate;
 
     public AlarmRepository(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    /** Bekleyenler ustte, aralarinda toplam puana gore azalan sirada. */
+    /** Bekleyenler ustte, aralarinda toplam puana gore azalan sirada; puan esitse yeni alarm once. */
     public List<AlarmOzet> listele(String durumFiltre) {
         String sql = ANALIST_TEMEL_SORGU
                 + " WHERE (?::varchar IS NULL OR a.durum = ?)"
-                + " ORDER BY (a.durum = 'BEKLIYOR') DESC, a.toplam_puan DESC";
-        return jdbcTemplate.query(sql, (rs, n) -> new AlarmOzet(
-                rs.getInt("id"),
-                rs.getTimestamp("tarih").toLocalDateTime(),
-                rs.getString("isyeri_adi"),
-                rs.getString("sahip"),
-                rs.getBigDecimal("tutar"),
-                rs.getInt("toplam_puan"),
-                rs.getString("durum"),
-                (Boolean) rs.getObject("musteri_teyit")),
-                durumFiltre, durumFiltre);
+                + " ORDER BY (a.durum = 'BEKLIYOR') DESC, a.toplam_puan DESC, a.id DESC";
+        return jdbcTemplate.query(sql, ALARM_OZET, durumFiltre, durumFiltre);
+    }
+
+    /** Analist ana sayfasi: en yuksek puanli bekleyen alarmlar. */
+    public List<AlarmOzet> enRiskliBekleyenler(int limit) {
+        return jdbcTemplate.query(ANALIST_TEMEL_SORGU
+                + " WHERE a.durum = 'BEKLIYOR' ORDER BY a.toplam_puan DESC, a.id DESC LIMIT ?",
+                ALARM_OZET, limit);
     }
 
     /** Alarm detay ekrani icin tek alarm. */
