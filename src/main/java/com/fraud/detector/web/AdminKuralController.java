@@ -29,6 +29,7 @@ public class AdminKuralController {
     public String listele(Model model) {
         model.addAttribute("kurallar", kuralService.listele());
         model.addAttribute("alarmEsik", kuralService.alarmEsikGetir());
+        model.addAttribute("transferLimit", kuralService.transferLimitGetir());
         return "admin/kural-liste";
     }
 
@@ -101,6 +102,18 @@ public class AdminKuralController {
         try {
             kuralService.alarmEsikGuncelle(deger);
             ra.addFlashAttribute("bilgi", "Alarm eşiği güncellendi.");
+        } catch (DataAccessException e) {
+            ra.addFlashAttribute("hata", VeriHatasiCozumleyici.anlasilirMesaj(e));
+        }
+        return "redirect:/admin/kurallar";
+    }
+
+    @PostMapping("/transfer-limit")
+    public String transferLimitGuncelle(@RequestParam BigDecimal deger,
+                                         RedirectAttributes ra) {
+        try {
+            kuralService.transferLimitGuncelle(deger);
+            ra.addFlashAttribute("bilgi", "Transfer limiti güncellendi.");
         } catch (DataAccessException e) {
             ra.addFlashAttribute("hata", VeriHatasiCozumleyici.anlasilirMesaj(e));
         }

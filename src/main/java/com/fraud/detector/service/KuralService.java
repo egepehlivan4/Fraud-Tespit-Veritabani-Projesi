@@ -81,4 +81,12 @@ public class KuralService {
     public void alarmEsikGuncelle(BigDecimal deger) {
         kuralRepository.alarmEsikGuncelle(deger);
     }
+
+    public BigDecimal transferLimitGetir() {
+        return kuralRepository.transferLimitGetir();
+    }
+
+    public void transferLimitGuncelle(BigDecimal deger) {
+        kuralRepository.transferLimitGuncelle(deger);
+    }
 }

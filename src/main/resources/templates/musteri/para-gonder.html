@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Para Gönder')}"></head>
+<body>
+<aside th:replace="~{fragments/layout :: menu}"></aside>
+<main class="sayfa">
+<div class="sayfa-baslik">
+    <div>
+        <h1>Para Gönder</h1>
+        <p>Başka bir müşterinin hesabına IBAN ile para gönderin.</p>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<form class="form" method="post" th:action="@{/musteri/para-gonder}">
+    <label>Alıcının IBAN'ı
+        <input type="text" name="iban" required maxlength="40" placeholder="TR00 0000 0000 0000 0000 0000 00">
+    </label>
+    <label>Tutar (₺)
+        <input type="number" name="tutar" step="0.01" min="0.01" required>
+    </label>
+    <label>Açıklama (isteğe bağlı)
+        <input type="text" name="aciklama" maxlength="100">
+    </label>
+    <div class="form-alt"><button class="birincil" type="submit">Gönder</button></div>
+</form>
+
+<section class="bolum">
+    <h2>Gelen ve giden transferler</h2>
+    <ul class="kart islemler">
+        <li th:each="t : ${transferler}" class="islem">
+            <div class="islem-ad">
+                <strong th:text="${t.karsiTaraf()}"></strong>
+                <span class="soluk kucuk"><span th:text="|${t.giden() ? 'Giden' : 'Gelen'} · ${#temporals.format(t.tarih(), 'dd MMM yyyy, HH:mm')}|"></span><span th:unless="${#strings.isEmpty(t.aciklama())}" th:text="| · ${t.aciklama()}|"></span></span>
+            </div>
+            <span class="tutar" th:classappend="${t.giden() ? 'giden' : 'gelen'}"
+                  th:text="|${t.giden() ? '−' : '+'}${#numbers.formatDecimal(t.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></span>
+        </li>
+        <li th:if="${transferler.isEmpty()}" class="bos">Henüz transfer yok.</li>
+    </ul>
+</section>
+</main>
+<dialog th:replace="~{fragments/layout :: asistan}"></dialog>
+</body>
+</html>

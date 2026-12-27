@@ -34,6 +34,7 @@
     <tr th:if="${kurallar.isEmpty()}"><td colspan="7" class="bos">Kayıt yok.</td></tr>
 </table>
 
+<div class="iki-sutun">
 <section class="bolum">
     <h2>Alarm eşiği</h2>
     <p class="bolum-alt">Toplam risk puanı bu değere ulaşan/geçen işlemler için alarm açılır (ALARM_ESIK).</p>
@@ -42,6 +43,15 @@
         <button type="submit">Güncelle</button>
     </form>
 </section>
+<section class="bolum">
+    <h2>Transfer limiti</h2>
+    <p class="bolum-alt">Müşteri tek seferde en fazla bu tutarı gönderebilir (TRANSFER_LIMIT).</p>
+    <form class="filtre esik-form" method="post" th:action="@{/admin/kurallar/transfer-limit}">
+        <label>Limit (₺) <input type="number" step="0.01" min="0.01" name="deger" th:value="${transferLimit}" required></label>
+        <button type="submit">Güncelle</button>
+    </form>
+</section>
+</div>
 </main>
 </body>
 </html>

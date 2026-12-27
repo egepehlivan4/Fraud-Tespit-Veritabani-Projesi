@@ -42,7 +42,8 @@ class FraudAsistaniTest {
     private static final int MEHMET = 4;
     private static final String PENCERE = "id=\"asistan\"";
     private static final List<String> MUSTERI_SAYFALARI = List.of(
-            "/musteri", "/musteri/harcama-yap", "/musteri/islemlerim", "/musteri/bekleyen-onay");
+            "/musteri", "/musteri/harcama-yap", "/musteri/islemlerim", "/musteri/para-gonder",
+            "/musteri/bekleyen-onay");
 
     @Autowired private MockMvc mvc;
     @Autowired private JdbcTemplate jdbc;

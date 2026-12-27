@@ -79,6 +79,18 @@ Trigger ve procedure'lerden gelen hata mesajlarında kodun kendisi görünür (�
 - **Harcama Yap** → aynı kartla tekrar dene (ör. 50 ₺).
 - Beklenen: **"Kart BLOKE durumda, işlem reddedildi"** — `trg_islem_on_kontrol` trigger'ından gelen mesaj.
 
+## 4b) Para Gönder — bloke hesap (Ayşe, sonra Mehmet)
+
+- Ayşe'nin sekmesinde **Para Gönder** → IBAN **TR00 0000 0000 0000 0000 0000 04** (Mehmet), tutar **100** → "Gönder"
+- Beklenen: *"Kartınız bloke olduğu için para gönderemezsiniz"*. Kendi hesabı olduğu için nedeni açıkça görür.
+- Aynı tarayıcıda çıkış yap, **mehmet@demo.com** ile gir → ana sayfada **"Para gönder"** → IBAN **TR00 0000 0000 0000 0000 0000 05**
+  (Zeynep; boşluklu yazılabilir), tutar **500**, açıklama **Kira** → *"Para gönderildi."* Altındaki listede kırmızı **−500,00 ₺**.
+- Aynı ekrandan Ayşe'ye dene: IBAN **TR00 0000 0000 0000 0000 0000 03**, tutar **100** →
+  *"Bu hesaba şu an para gönderilemiyor"*. Ayşe'nin kartının bloke olduğu Mehmet'e söylenmez.
+- Ana sayfa: bakiye **29.500,00 ₺** (30.000 − 500); reddedilen deneme bakiyeyi değiştirmedi.
+- Bütün kontroller `sp_para_gonder` içindedir. Transfer kart işlemi değildir: `islem` tablosuna yazılmaz, puanlanmaz,
+  panolardaki işlem ve alarm sayıları değişmez.
+
 ## 5) Admin — serbest form ile gece + yüksek tutar (Zeynep'in kartı)
 
 - **İşlem Simülatörü** → **Serbest İşlem**: kart **Zeynep Demir •••• 3333**, işyeri **Trabzon Kuyumcu — Trabzon**,
@@ -126,7 +138,7 @@ Trigger ve procedure'lerden gelen hata mesajlarında kodun kendisi görünür (�
 - Yeni pencerede **deniz@demo.com** ile giriş: ana sayfada bakiye **5.000,00 ₺** ve otomatik açılan kart **Aktif**
   (hesap ve kart aynı transaction'da açılır). Bir harcama yap (ör. Çankaya Döner, 120 ₺) → "İşlem onaylandı."
 - Admin: Deniz satırında **Düzenle** → ad **Deniz Akın** → *"Kullanıcı güncellendi."*
-- Admin: Deniz satırında **Sil** → *"Bu kullanıcının geçmiş kayıtları (işlem ya da alarm kararı) olduğu için silinemedi; pasif duruma alındı."*
+- Admin: Deniz satırında **Sil** → *"Bu kullanıcının geçmiş kayıtları (işlem, transfer ya da alarm kararı) olduğu için silinemedi; pasif duruma alındı."*
   (FK hatası yakalanır, kullanıcı `aktif = false` olur. Yeni giriş denemesinde *"Hesabınız pasif durumda. Yöneticiye başvurun."*
   çıkar; o anda açık olan oturumu ise çıkış yapana kadar sürer.)
 - İşlemi olmayan bir kullanıcı (ör. yeni eklenen bir analist) silinince: *"Kullanıcı tamamen silindi."*
@@ -147,11 +159,12 @@ Trigger ve procedure'lerden gelen hata mesajlarında kodun kendisi görünür (�
 - "Yeni kural": tip **YUKSEK_TUTAR**, ad **Çok yüksek tutar**, puan **60**, eşik **15** → *"Kural eklendi."*
 - Bu yeni kuralı **Sil** → *"Kural tamamen silindi."* Daha önce puan vermiş bir kural silinirse
   silinmez, pasif yapılır (kural_ihlal kaydı FK nedeniyle korunur).
-- Aynı sayfadaki **Alarm eşiği** formu `ayar` tablosundaki ALARM_ESIK değerini değiştirir.
+- Aynı sayfadaki **Alarm eşiği** formu `ayar` tablosundaki ALARM_ESIK değerini, yanındaki **Transfer limiti** formu TRANSFER_LIMIT değerini
+  (başlangıçta 20.000 ₺, tek transferin üst sınırı) değiştirir.
 
 ## 12) Yetki — 403
 
-- Ayşe'nin sekmesinde adres çubuğuna `http://localhost:8080/admin` yaz →
+- Müşteri sekmesinde (4b'den sonra Mehmet) adres çubuğuna `http://localhost:8080/admin` yaz →
   **"Bu sayfaya erişim yetkiniz yok (403)"**. Analist de `/admin/**` ve `/musteri/**` sayfalarına giremez.
 
 ---

@@ -25,6 +25,7 @@ Font, ikon ve grafik kütüphanesi (Chart.js) projenin içindedir; CDN kullanıl
 **Müşteri**
 - Ana sayfa: bakiye, kart, bu ayki harcama; aylık harcama ve kategori dağılımı grafikleri, son 5 işlem
 - Harcama Yap; kart ve tarih filtreli, sayfalı İşlemlerim listesi
+- Para Gönder: IBAN ile başka müşteriye transfer, altında gelen (yeşil +) ve giden (kırmızı −) transferler
 - Fraud Asistanı penceresi: bekleyen alarm varsa her sayfada "Bu işlemi siz mi yaptınız?" diye sorar
 - Onay Bekleyenler: aynı soruların listesi ("Ben yaptım" / "Ben yapmadım")
 
@@ -38,7 +39,7 @@ Font, ikon ve grafik kütüphanesi (Chart.js) projenin içindedir; CDN kullanıl
 - Pano: kullanıcı, işyeri, aktif kural ve bugünkü işlem sayısı; şehirlere göre işlemler
 - Kullanıcı, işyeri ve kural için tam CRUD (ekle, listele, güncelle, sil)
 - İşyerlerinde ad, kategori ya da şehre göre arama; kullanıcılarda rol ve durum filtresi
-- Alarm eşiğini ve kural puanlarını değiştirme
+- Alarm eşiğini, transfer limitini ve kural puanlarını değiştirme
 - İşlem Simülatörü: hazır "Hız" ve "İmkânsız seyahat" senaryoları, saati seçilebilen serbest işlem
 - Analistin Alarmlar ve Raporlar ekranları
 
@@ -55,6 +56,8 @@ Font, ikon ve grafik kütüphanesi (Chart.js) projenin içindedir; CDN kullanıl
 | `IMKANSIZ_SEYAHAT` | Önceki işlemin şehrinden gelmek için 900 km/saatten fazla hız gerekiyor | 60 |
 
 Toplam **60** ve üzeriyse alarm açılır. Tablodakiler başlangıç değerleridir; admin puanları ve eşikleri Kurallar ekranından değiştirir.
+Kurallar yalnız kart işlemlerine uygulanır; para transferi puanlanmaz, ama bloke kartı ya da bekleyen alarmı olan
+hesap para gönderemez ve alamaz.
 
 ## Mimari
 
@@ -67,9 +70,9 @@ Tarayıcı → controller → service → repository → PostgreSQL (trigger, pr
 
 `db/fraud_db.sql` içindekiler:
 
-- **12 tablo:** rol, kullanici, hesap, kart, sehir, kategori, isyeri, islem, kural, kural_ihlal, alarm, ayar
+- **13 tablo:** rol, kullanici, hesap, kart, sehir, kategori, isyeri, islem, kural, kural_ihlal, alarm, ayar, transfer
 - **3 trigger:** `trg_islem_on_kontrol`, `trg_islem_risk`, `trg_alarm_kilit`
-- **2 procedure:** `sp_alarm_karar`, `sp_musteri_teyit`
+- **3 procedure:** `sp_alarm_karar`, `sp_musteri_teyit`, `sp_para_gonder`
 - **Ekrandan çağrılan sorgu fonksiyonları:** `fn_alarm_aciklama`, `fn_rapor_sehir_kategori`
 
 ### Klasör yapısı
@@ -138,7 +141,7 @@ Adım adım demo: [`docs/DEMO.md`](docs/DEMO.md).
 
 ```bash
 scripts/demo-reset.sh   # önce: testler ve demo temiz veri bekler
-mvn test                # 10 sınıf, 81 test
+mvn test                # 11 sınıf, 98 test
 ```
 
 - `demo-reset.sh`, `fraud` şemasını silip `db/fraud_db.sql`'den yeniden kurar. Çalıştırmadan önce uygulamayı

@@ -60,4 +60,13 @@ public class KuralRepository {
     public void alarmEsikGuncelle(BigDecimal deger) {
         jdbcTemplate.update("UPDATE ayar SET deger = ? WHERE anahtar = 'ALARM_ESIK'", deger);
     }
+
+    public BigDecimal transferLimitGetir() {
+        return jdbcTemplate.queryForObject(
+                "SELECT deger FROM ayar WHERE anahtar = 'TRANSFER_LIMIT'", BigDecimal.class);
+    }
+
+    public void transferLimitGuncelle(BigDecimal deger) {
+        jdbcTemplate.update("UPDATE ayar SET deger = ? WHERE anahtar = 'TRANSFER_LIMIT'", deger);
+    }
 }
