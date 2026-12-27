@@ -26,7 +26,9 @@
 </form>
 
 <ul class="kart islemler">
-    <li th:each="i : ${islemler}" th:insert="~{fragments/layout :: islemSatiri(${i}, true)}" class="islem"></li>
+    <li th:each="satir : ${islemler}" class="islem">
+        <th:block th:replace="~{fragments/layout :: islemSatiri(islem=${satir}, kartGoster=true)}"></th:block>
+    </li>
     <li th:if="${islemler.isEmpty()}" class="bos">Bu filtreye uyan işlem yok.</li>
 </ul>
 

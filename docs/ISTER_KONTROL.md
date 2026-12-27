@@ -1,7 +1,7 @@
 # İster Kontrolü — BMT-311 Fraud Tespit Sistemi
 
 Her ister için: nasıl sağlandığı ve kanıtı (dosya / ekran / test).
-`scripts/demo-reset.sh` sonrası `mvn test` → 8 test sınıfı, 63 test, 0 hata.
+`scripts/demo-reset.sh` sonrası `mvn test` → 9 test sınıfı, 67 test, 0 hata.
 
 ## Özet tablo
 
@@ -82,11 +82,11 @@ Giriş sonrası `RoleBasedSuccessHandler` rolün ana sayfasına yönlendirir. Ya
 | Onay bekleyen alarmlar (`alarm` + `islem` + `kart` + `hesap`, durum = BEKLIYOR) | Müşterinin cevap bekleyen alarmları | Müşteri → her sayfada Fraud Asistanı penceresi (`MusteriAsistanAdvice`), Onay Bekleyenler |
 | Aylık harcama (`IslemRepository.aylikHarcama`, `GROUP BY` ay, yalnız ONAYLANDI) | Müşterinin ay ay harcaması ve işlem sayısı | Müşteri → Ana sayfa: çubuk grafik, "bu ayki" kartları |
 | Kategori dağılımı (`IslemRepository.kategoriDagilimi`, `GROUP BY` kategori, yalnız ONAYLANDI) | Müşterinin kategoriye göre harcaması | Müşteri → Ana sayfa: halka grafik |
-| Önceki alarmlar (`AlarmRepository.oncekiAlarmlar`, `COUNT ... FILTER`) | Müşterinin önceki alarm ve FRAUD sayısı | Analist → Alarm detay → Fraud Asistanı kartı |
+| Diğer alarmlar (`AlarmRepository.digerAlarmlar`, `COUNT ... FILTER`) | Müşterinin incelenen alarm dışındaki tüm alarmları ve FRAUD sayısı | Analist → Alarm detay → Fraud Asistanı kartı |
 
 ## Doğrulama
 
-- `scripts/demo-reset.sh` → `mvn test`: 63 test geçer (`RegresyonSenaryoTest` 18, `CrudTest` 17, `FraudAsistaniTest` 9, `RolYetkiTest` 6, `GorunumKurallariTest` 6,
+- `scripts/demo-reset.sh` → `mvn test`: 67 test geçer (`RegresyonSenaryoTest` 18, `CrudTest` 17, `FraudAsistaniTest` 9, `HarcamaGrafikTest` 4, `RolYetkiTest` 6, `GorunumKurallariTest` 6,
   `VeriHatasiCozumleyiciTest` 3, `MusteriIslemServiceTest` 2, `AdminSimulatorServiceTest` 2).
 - `psql -d frauddb -f db/demo_test.sql`: arayüz akışının SQL hâli (sonunda ROLLBACK). Ayşe'nin kartı AKTIF olmalı:
   `scripts/demo-reset.sh`'tan sonra, arayüz demosundan önce çalıştırın.

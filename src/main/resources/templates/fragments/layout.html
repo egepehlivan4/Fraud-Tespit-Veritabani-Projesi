@@ -6,7 +6,7 @@
       head(baslik) : <head> (karakter seti, başlık, tek CSS dosyası, arayüz yardımcı JS'i)
       menu         : soldaki sabit kenar menü, giriş yapan kullanıcının rolüne göre bağlantılar
       ikon(ad)     : yerel Lucide SVG sprite'ından tek ikon (css/icons/lucide.svg)
-      islemSatiri(i, kartGoster) : işlem satırının içi (baş harfler, ad, kategori + tarih, tutar)
+      islemSatiri(islem, kartGoster) : işlem satırının içi (baş harfler, ad, kategori + tarih, tutar)
       asistan      : müşteride bekleyen alarm varsa "Bu işlemi siz mi yaptınız?" penceresi
       flash        : "bilgi" / "hata" mesajları (controller'ın model'e koyduğu)
     Tüm stil static/css/app.css'te; font, ikon ve JS yereldir, hiçbir dosya CDN'den gelmez.
@@ -73,16 +73,16 @@
     <p th:if="${hata}" class="hata" th:text="${hata}"></p>
 </div>
 
-<!-- İşlem satırı: <li class="islem" th:insert="..."> içinde kullanılır; i = IslemOzet -->
-<div th:fragment="islemSatiri(i, kartGoster)" th:remove="tag">
-    <span class="bas-harf" aria-hidden="true" th:text="${i.basHarfler()}"></span>
+<!-- İşlem satırı: <li class="islem"> içindeki th:block'a konur; işlem (IslemOzet) parametre olarak verilir -->
+<div th:fragment="islemSatiri(islem, kartGoster)" th:remove="tag">
+    <span class="bas-harf" aria-hidden="true" th:text="${islem.basHarfler()}"></span>
     <div class="islem-ad">
-        <strong th:text="${i.isyeriAdi()}"></strong>
-        <span class="soluk kucuk"><span th:text="|${i.kategoriAdi()} · ${#temporals.format(i.tarih(), 'dd MMM yyyy, HH:mm')}|"></span><span th:if="${kartGoster}" th:text="' · •••• ' + ${i.kartSon4()}"></span></span>
+        <strong th:text="${islem.isyeriAdi()}"></strong>
+        <span class="soluk kucuk"><span th:text="|${islem.kategoriAdi()} · ${#temporals.format(islem.tarih(), 'dd MMM yyyy, HH:mm')}|"></span><span th:if="${kartGoster}" th:text="' · •••• ' + ${islem.kartSon4()}"></span></span>
     </div>
     <div class="islem-sag">
-        <span class="tutar" th:text="|${#numbers.formatDecimal(i.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></span>
-        <span th:if="${i.durum() == 'REDDEDILDI'}" class="rozet rozet-REDDEDILDI">İade edildi</span>
+        <span class="tutar" th:text="|${#numbers.formatDecimal(islem.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></span>
+        <span th:if="${islem.durum() == 'REDDEDILDI'}" class="rozet rozet-REDDEDILDI">İade edildi</span>
     </div>
 </div>
 
@@ -94,7 +94,7 @@
     <div class="asistan-ust">
         <span class="marka-isaret"><svg th:replace="~{fragments/layout :: ikon('shield-check')}"></svg></span>
         <h2 id="asistan-baslik" tabindex="-1" autofocus>Fraud Asistanı</h2>
-        <span class="etiket" th:if="${bekleyenler.size() > 1}" th:text="|1 / ${bekleyenler.size()}|"></span>
+        <span class="etiket" th:text="|${bekleyenler.size()} işlem yanıt bekliyor|"></span>
     </div>
     <div class="balon">
         <p class="soluk">Bir işleminiz güvenlik kontrolüne takıldı.</p>

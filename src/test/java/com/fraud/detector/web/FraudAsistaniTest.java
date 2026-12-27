@@ -145,29 +145,33 @@ class FraudAsistaniTest {
         int ikinci = alarmRepository.bekleyenler(AYSE).get(1).alarmId();
 
         mvc.perform(get("/musteri"))
-                .andExpect(content().string(containsString("1 / 2")))
+                .andExpect(content().string(containsString("2 işlem yanıt bekliyor")))
                 .andExpect(content().string(containsString("/" + ilk + "/onayla")))
                 .andExpect(content().string(not(containsString("/" + ikinci + "/onayla"))));
         mvc.perform(post("/musteri/bekleyen-onay/" + ilk + "/onayla").with(csrf()))
                 .andExpect(redirectedUrl("/musteri/bekleyen-onay"));
         mvc.perform(get("/musteri"))
                 .andExpect(content().string(containsString("/" + ikinci + "/onayla")))
-                .andExpect(content().string(not(containsString("1 / 2"))));
+                .andExpect(content().string(containsString("1 işlem yanıt bekliyor")));
     }
 
     // ---------- analist karti ----------
 
     @Test
-    void oncekiAlarmlar_yalnizAyniMusterininDahaEskiAlarmlari() {
+    void digerAlarmlar_ayniMusterininEskiVeYeniTumAlarmlari() {
         int ilk = alarmAc(1);
         int mehmetinki = alarmAc(2);
         jdbc.update("CALL sp_alarm_karar(?, 2, 'FRAUD')", ilk);
         jdbc.update("UPDATE kart SET durum = 'AKTIF' WHERE id = 1");      // ikinci alarm icin karti ac
         int ikinci = alarmIdsi(islemEkle(1, 9, 9500, "14 hours 20 minutes"));
 
-        assertThat(alarmRepository.oncekiAlarmlar(AYSE, ilk)).isEqualTo(new AlarmGecmisi(0, 0));
-        assertThat(alarmRepository.oncekiAlarmlar(AYSE, ikinci)).isEqualTo(new AlarmGecmisi(1, 1));
-        assertThat(alarmRepository.oncekiAlarmlar(MEHMET, mehmetinki)).isEqualTo(new AlarmGecmisi(0, 0));
+        assertThat(alarmRepository.digerAlarmlar(AYSE, ilk)).isEqualTo(new AlarmGecmisi(1, 0));
+        assertThat(alarmRepository.digerAlarmlar(AYSE, ikinci)).isEqualTo(new AlarmGecmisi(1, 1));
+        assertThat(alarmRepository.digerAlarmlar(MEHMET, mehmetinki)).isEqualTo(new AlarmGecmisi(0, 0));
+
+        // yeni alarm FRAUD ile kapaninca eski alarmin kartinda da gorunur
+        jdbc.update("CALL sp_alarm_karar(?, 2, 'FRAUD')", ikinci);
+        assertThat(alarmRepository.digerAlarmlar(AYSE, ilk)).isEqualTo(new AlarmGecmisi(1, 1));
     }
 
     @Test

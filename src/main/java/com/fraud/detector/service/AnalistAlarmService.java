@@ -42,8 +42,8 @@ public class AnalistAlarmService {
         return islemRepository.gecmis(kullaniciId, null, null, null, BAGLAM_ISLEM_SAYISI, 0);
     }
 
-    public AlarmGecmisi oncekiAlarmlar(AlarmDetay alarm) {
-        return alarmRepository.oncekiAlarmlar(alarm.kullaniciId(), alarm.id());
+    public AlarmGecmisi digerAlarmlar(AlarmDetay alarm) {
+        return alarmRepository.digerAlarmlar(alarm.kullaniciId(), alarm.id());
     }
 
     public void karar(int alarmId, int analistId, String karar) {

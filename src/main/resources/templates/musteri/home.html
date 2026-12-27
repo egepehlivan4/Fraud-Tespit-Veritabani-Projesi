@@ -68,7 +68,9 @@
 <section class="kart">
     <div class="baslik-satir"><h2>Son işlemler</h2><a class="dugme sessiz" th:href="@{/musteri/islemlerim}">Tümünü gör</a></div>
     <ul class="islemler">
-        <li th:each="i : ${sonIslemler}" th:insert="~{fragments/layout :: islemSatiri(${i}, false)}" class="islem"></li>
+        <li th:each="satir : ${sonIslemler}" class="islem">
+            <th:block th:replace="~{fragments/layout :: islemSatiri(islem=${satir}, kartGoster=false)}"></th:block>
+        </li>
         <li th:if="${sonIslemler.isEmpty()}" class="bos">Henüz işlem yok.</li>
     </ul>
 </section>

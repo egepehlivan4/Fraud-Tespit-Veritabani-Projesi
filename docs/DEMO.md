@@ -61,7 +61,7 @@ bakar).
 - Ayşe'nin sekmesinde ana sayfayı yenile: sağ altta **Fraud Asistanı** penceresi açılır (Alsancak Elektronik,
   90,00 ₺, saat, **"Bu işlemi siz mi yaptınız?"**). Kaynağı `alarm` tablosunda durumu BEKLIYOR olan alarmlar.
 - Göster: Esc ya da dışına tıklamak kapatmaz, arkadaki sayfa kullanılamaz; hangi müşteri sayfasına gidilse çıkar.
-  Birden fazla alarm varsa sırayla sorar ("1 / 2").
+  Birden fazla alarm varsa sırayla sorar ("2 işlem yanıt bekliyor", her cevapta azalır).
 - **"Hayır"** → onay kutusunu geç. (Aynı form Onay Bekleyenler ekranındaki "Ben yapmadım" ile aynı adrese gider.)
 - Beklenen: *"Kartınız bloke edildi, tutar hesabınıza iade edildi."* (`sp_musteri_teyit`)
 - Ana sayfa: kart •••• 1111 gri ve **BLOKE**, bakiye **49.885,00 ₺**
@@ -92,7 +92,7 @@ bakar).
 - Giriş: **analist@demo.com** → **Alarmlar** → BEKLIYOR filtresi → **Zeynep Demir / Trabzon Kuyumcu / 4.000,00 ₺ / 75** satırı
 - Detayda solda alarm kartı, sağda **Fraud Asistanı** kartı: **Orta risk** (60–99 puan; 100 ve üstü **Yüksek risk**),
   tetiklenen kurallar (`fn_alarm_aciklama`): Ortalamanın üzerinde tutar +40, Gece saatinde işlem +20,
-  İlk kez kullanılan işyeri +15; müşterinin önceki alarm ve FRAUD sayısı (0 / 0) ve
+  İlk kez kullanılan işyeri +15; müşterinin diğer alarmları ve bunlardan FRAUD olanlar (0 / 0) ve
   "Bu bir öneridir, kararı analist verir." Altında müşterinin son işlemleri.
 - Asistan kural tabanlıdır: puanları veritabanındaki trigger verir, ekran yalnız özetler.
 - **"FRAUD — kartı blokla"** → *"Karar kaydedildi: FRAUD"* (`sp_alarm_karar`). Kart bloke, işlem reddedildi, 4000 ₺ iade.

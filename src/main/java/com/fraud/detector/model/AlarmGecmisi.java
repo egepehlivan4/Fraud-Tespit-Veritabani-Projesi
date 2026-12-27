@@ -1,5 +1,5 @@
 package com.fraud.detector.model;
 
-/** Musterinin onceki alarmlari: toplam sayi ve FRAUD ile kapananlar. */
+/** Musterinin incelenen alarm disindaki alarmlari: toplam sayi ve FRAUD ile kapananlar. */
 public record AlarmGecmisi(int alarmSayisi, int fraudSayisi) {
 }

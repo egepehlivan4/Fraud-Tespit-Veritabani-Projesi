@@ -18,7 +18,7 @@
     <tr th:each="b : ${bekleyenler}">
         <td th:text="${#temporals.format(b.tarih(), 'dd MMM yyyy, HH:mm')}"></td>
         <td th:text="${b.isyeriAdi()}"></td>
-        <td class="sayi" th:text="|${#numbers.formatDecimal(b.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
+        <td class="sayi tutar" th:text="|${#numbers.formatDecimal(b.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
         <td class="eylem">
             <form method="post" th:action="@{/musteri/bekleyen-onay/{id}/onayla(id=${b.alarmId()})}">
                 <button class="onayla" type="submit">Ben yaptım</button>

@@ -75,17 +75,17 @@ public class AlarmRepository {
                 alarmId);
     }
 
-    /** Musterinin bu alarmdan onceki alarmlari (id sirali artar) ve kacinin FRAUD ciktigi. */
-    public AlarmGecmisi oncekiAlarmlar(int kullaniciId, int alarmId) {
+    /** Musterinin bu alarm disindaki tum alarmlari (eski ve yeni) ve kacinin FRAUD ciktigi. */
+    public AlarmGecmisi digerAlarmlar(int kullaniciId, int alarmId) {
         return jdbcTemplate.queryForObject("""
-                -- Müşterinin önceki alarm sayısı ve bunlardan FRAUD olanlar
+                -- Müşterinin bu alarm dışındaki alarm sayısı ve bunlardan FRAUD olanlar
                 SELECT COUNT(*) AS alarm_sayisi,
                        COUNT(*) FILTER (WHERE a.durum = 'FRAUD') AS fraud_sayisi
                 FROM alarm a
                 JOIN islem i ON i.id = a.islem_id
                 JOIN kart k ON k.id = i.kart_id
                 JOIN hesap h ON h.id = k.hesap_id
-                WHERE h.kullanici_id = ? AND a.id < ?
+                WHERE h.kullanici_id = ? AND a.id <> ?
                 """,
                 (rs, n) -> new AlarmGecmisi(rs.getInt("alarm_sayisi"), rs.getInt("fraud_sayisi")),
                 kullaniciId, alarmId);

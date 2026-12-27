@@ -59,7 +59,7 @@
         </dl>
         <h3>Müşterinin geçmişi</h3>
         <dl class="satirlar">
-            <div><dt>Önceki alarm sayısı</dt><dd th:text="${gecmis.alarmSayisi()}"></dd></div>
+            <div><dt>Diğer alarmları</dt><dd th:text="${gecmis.alarmSayisi()}"></dd></div>
             <div><dt>Bunlardan FRAUD</dt><dd th:text="${gecmis.fraudSayisi()}"></dd></div>
         </dl>
         <p class="not">Bu bir öneridir, kararı analist verir.</p>
@@ -69,7 +69,9 @@
 <section class="bolum">
     <h2>Müşterinin Son İşlemleri</h2>
     <ul class="kart islemler">
-        <li th:each="i : ${sonIslemler}" th:insert="~{fragments/layout :: islemSatiri(${i}, true)}" class="islem"></li>
+        <li th:each="satir : ${sonIslemler}" class="islem">
+            <th:block th:replace="~{fragments/layout :: islemSatiri(islem=${satir}, kartGoster=true)}"></th:block>
+        </li>
         <li th:if="${sonIslemler.isEmpty()}" class="bos">Kayıt yok.</li>
     </ul>
 </section>

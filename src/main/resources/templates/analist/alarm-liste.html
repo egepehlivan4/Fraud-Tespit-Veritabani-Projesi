@@ -32,7 +32,7 @@
         <td th:text="${#temporals.format(a.tarih(), 'dd MMM yyyy, HH:mm')}"></td>
         <td th:text="${a.sahip()}"></td>
         <td th:text="${a.isyeriAdi()}"></td>
-        <td class="sayi" th:text="|${#numbers.formatDecimal(a.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
+        <td class="sayi tutar" th:text="|${#numbers.formatDecimal(a.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
         <td class="sayi" th:text="${a.toplamPuan()}"></td>
         <td><span class="rozet" th:classappend="${'rozet-' + a.durum()}" th:text="${a.durum()}"></span></td>
         <td th:text="${a.musteriTeyit() == null ? 'Cevap yok' : (a.musteriTeyit() ? 'Onayladı' : 'Reddetti')}"></td>
