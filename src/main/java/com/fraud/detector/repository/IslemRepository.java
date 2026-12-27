@@ -1,7 +1,9 @@
 package com.fraud.detector.repository;
 
 import com.fraud.detector.model.AlarmAciklama;
+import com.fraud.detector.model.AylikHarcama;
 import com.fraud.detector.model.IslemOzet;
+import com.fraud.detector.model.KategoriHarcama;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -21,6 +23,7 @@ public class IslemRepository {
             JOIN kart k ON k.id = i.kart_id
             JOIN hesap h ON h.id = k.hesap_id
             JOIN isyeri y ON y.id = i.isyeri_id
+            JOIN kategori c ON c.id = y.kategori_id
             WHERE h.kullanici_id = ?
               AND (?::int IS NULL OR k.id = ?)
               AND (?::date IS NULL OR i.tarih::date >= ?)
@@ -87,17 +90,53 @@ public class IslemRepository {
     /** Islemlerim ekrani: filtrelenmis gecmisin bir sayfasi (en yeni ustte). */
     public List<IslemOzet> gecmis(int kullaniciId, Integer kartId, LocalDate bas, LocalDate bit,
                                    int limit, int offset) {
-        String sql = "SELECT i.id, i.tarih, y.ad AS isyeri_adi, i.tutar, i.durum, k.son4 "
+        String sql = "SELECT i.id, i.tarih, y.ad AS isyeri_adi, c.ad AS kategori_adi, i.tutar, i.durum, k.son4 "
                 + GECMIS_WHERE + " ORDER BY i.tarih DESC LIMIT ? OFFSET ?";
         return jdbcTemplate.query(sql,
                 (rs, n) -> new IslemOzet(
                         rs.getLong("id"),
                         rs.getTimestamp("tarih").toLocalDateTime(),
                         rs.getString("isyeri_adi"),
+                        rs.getString("kategori_adi"),
                         rs.getBigDecimal("tutar"),
                         rs.getString("durum"),
                         rs.getString("son4")),
                 kullaniciId, kartId, kartId, bas, bas, bit, bit, limit, offset);
+    }
+
+    /** Ana sayfa cubuk grafigi ve "bu ay" kartlari: yalniz islem olan aylar gelir. */
+    public List<AylikHarcama> aylikHarcama(int kullaniciId) {
+        return jdbcTemplate.query("""
+                -- Müşterinin onaylı işlemlerinin ay ay toplamı ve sayısı
+                SELECT date_trunc('month', i.tarih)::date AS ay, SUM(i.tutar) AS toplam, COUNT(*) AS adet
+                FROM islem i
+                JOIN kart k ON k.id = i.kart_id
+                JOIN hesap h ON h.id = k.hesap_id
+                WHERE h.kullanici_id = ? AND i.durum = 'ONAYLANDI'
+                GROUP BY ay
+                ORDER BY ay
+                """,
+                (rs, n) -> new AylikHarcama(
+                        rs.getDate("ay").toLocalDate(), rs.getBigDecimal("toplam"), rs.getInt("adet")),
+                kullaniciId);
+    }
+
+    /** Ana sayfa halka grafigi: en cok harcanan kategori basta. */
+    public List<KategoriHarcama> kategoriDagilimi(int kullaniciId) {
+        return jdbcTemplate.query("""
+                -- Müşterinin onaylı işlemlerinin kategoriye göre toplamı
+                SELECT c.ad AS kategori, SUM(i.tutar) AS toplam
+                FROM islem i
+                JOIN kart k ON k.id = i.kart_id
+                JOIN hesap h ON h.id = k.hesap_id
+                JOIN isyeri y ON y.id = i.isyeri_id
+                JOIN kategori c ON c.id = y.kategori_id
+                WHERE h.kullanici_id = ? AND i.durum = 'ONAYLANDI'
+                GROUP BY c.ad
+                ORDER BY toplam DESC
+                """,
+                (rs, n) -> new KategoriHarcama(rs.getString("kategori"), rs.getBigDecimal("toplam")),
+                kullaniciId);
     }
 
     /** Sayfalama icin filtreye uyan toplam islem sayisi. */

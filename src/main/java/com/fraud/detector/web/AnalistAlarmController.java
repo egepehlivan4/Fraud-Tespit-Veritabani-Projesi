@@ -38,6 +38,7 @@ public class AnalistAlarmController {
                 .map(alarm -> {
                     model.addAttribute("alarm", alarm);
                     model.addAttribute("aciklama", analistAlarmService.aciklama(id));
+                    model.addAttribute("gecmis", analistAlarmService.oncekiAlarmlar(alarm));
                     model.addAttribute("sonIslemler", analistAlarmService.sonIslemler(alarm.kullaniciId()));
                     return "analist/alarm-detay";
                 })

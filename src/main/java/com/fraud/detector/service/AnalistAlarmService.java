@@ -2,6 +2,7 @@ package com.fraud.detector.service;
 
 import com.fraud.detector.model.AlarmAciklama;
 import com.fraud.detector.model.AlarmDetay;
+import com.fraud.detector.model.AlarmGecmisi;
 import com.fraud.detector.model.AlarmOzet;
 import com.fraud.detector.model.IslemOzet;
 import com.fraud.detector.repository.AlarmRepository;
@@ -39,6 +40,10 @@ public class AnalistAlarmService {
     /** Baglam icin musterinin (tum kartlari dahil) son islemleri. */
     public List<IslemOzet> sonIslemler(int kullaniciId) {
         return islemRepository.gecmis(kullaniciId, null, null, null, BAGLAM_ISLEM_SAYISI, 0);
+    }
+
+    public AlarmGecmisi oncekiAlarmlar(AlarmDetay alarm) {
+        return alarmRepository.oncekiAlarmlar(alarm.kullaniciId(), alarm.id());
     }
 
     public void karar(int alarmId, int analistId, String karar) {

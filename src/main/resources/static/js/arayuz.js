@@ -87,4 +87,17 @@
             if (e.target.checkValidity && e.target.checkValidity()) { hataSil(e.target); }
         });
     });
+
+    // 4) Fraud Asistanı (fragments/layout.html :: asistan): bekleyen alarm varsa pencereyi açar.
+    //    showModal() arkadaki sayfayı kullanılamaz yapar. Esc ile kapanmaz; tarayıcı yine de
+    //    kapatırsa (ör. geri hareketi) hemen yeniden açılır. Yalnız Evet/Hayır ile sayfa ilerler.
+    var asistan = document.getElementById('asistan');
+    if (asistan) {
+        asistan.showModal();
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { e.preventDefault(); }
+        }, true);
+        asistan.addEventListener('cancel', function (e) { e.preventDefault(); });
+        asistan.addEventListener('close', function () { asistan.showModal(); });
+    }
 })();

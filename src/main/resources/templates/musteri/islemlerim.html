@@ -25,20 +25,10 @@
     <button type="submit">Filtrele</button>
 </form>
 
-<table>
-    <tr><th>Tarih</th><th>İşyeri</th><th>Kart</th><th class="sayi">Tutar</th><th>Durum</th></tr>
-    <tr th:each="i : ${islemler}">
-        <td th:text="${#temporals.format(i.tarih(), 'dd MMM yyyy, HH:mm')}"></td>
-        <td th:text="${i.isyeriAdi()}"></td>
-        <td class="mono" th:text="'•••• ' + ${i.kartSon4()}"></td>
-        <td class="sayi" th:text="|${#numbers.formatDecimal(i.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
-        <td>
-            <span th:if="${i.durum() == 'REDDEDILDI'}" class="rozet rozet-REDDEDILDI">İade edildi</span>
-            <span th:unless="${i.durum() == 'REDDEDILDI'}" class="soluk">Onaylandı</span>
-        </td>
-    </tr>
-    <tr th:if="${islemler.isEmpty()}"><td colspan="5" class="bos">Bu filtreye uyan işlem yok.</td></tr>
-</table>
+<ul class="kart islemler">
+    <li th:each="i : ${islemler}" th:insert="~{fragments/layout :: islemSatiri(${i}, true)}" class="islem"></li>
+    <li th:if="${islemler.isEmpty()}" class="bos">Bu filtreye uyan işlem yok.</li>
+</ul>
 
 <div class="sayfalama">
     <span th:text="'Sayfa ' + ${sayfa} + ' / ' + ${toplamSayfa}"></span>
@@ -48,5 +38,6 @@
        th:href="@{/musteri/islemlerim(kartId=${secilenKart}, bas=${bas}, bit=${bit}, sayfa=${sayfa + 1})}">Sonraki</a>
 </div>
 </main>
+<dialog th:replace="~{fragments/layout :: asistan}"></dialog>
 </body>
 </html>

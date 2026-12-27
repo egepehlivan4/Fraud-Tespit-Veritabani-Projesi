@@ -25,12 +25,13 @@
             </form>
             <form method="post" th:action="@{/musteri/bekleyen-onay/{id}/reddet(id=${b.alarmId()})}"
                   onsubmit="return confirm('Bu işlemi siz yapmadıysanız kartınız bloke edilecek ve tutar iade edilecektir. Onaylıyor musunuz?');">
-                <button class="reddet tehlike" type="submit">Ben yapmadım</button>
+                <button class="reddet" type="submit">Ben yapmadım</button>
             </form>
         </td>
     </tr>
     <tr th:if="${bekleyenler.isEmpty()}"><td colspan="4" class="bos">Bekleyen onayınız yok.</td></tr>
 </table>
 </main>
+<dialog th:replace="~{fragments/layout :: asistan}"></dialog>
 </body>
 </html>

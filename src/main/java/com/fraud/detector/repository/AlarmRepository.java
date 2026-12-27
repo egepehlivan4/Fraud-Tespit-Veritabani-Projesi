@@ -2,6 +2,7 @@ package com.fraud.detector.repository;
 
 import com.fraud.detector.model.AlarmAciklama;
 import com.fraud.detector.model.AlarmDetay;
+import com.fraud.detector.model.AlarmGecmisi;
 import com.fraud.detector.model.AlarmOzet;
 import com.fraud.detector.model.BekleyenOnay;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -72,6 +73,22 @@ public class AlarmRepository {
                 (rs, n) -> new AlarmAciklama(
                         rs.getString("kural"), rs.getInt("puan"), rs.getString("aciklama")),
                 alarmId);
+    }
+
+    /** Musterinin bu alarmdan onceki alarmlari (id sirali artar) ve kacinin FRAUD ciktigi. */
+    public AlarmGecmisi oncekiAlarmlar(int kullaniciId, int alarmId) {
+        return jdbcTemplate.queryForObject("""
+                -- Müşterinin önceki alarm sayısı ve bunlardan FRAUD olanlar
+                SELECT COUNT(*) AS alarm_sayisi,
+                       COUNT(*) FILTER (WHERE a.durum = 'FRAUD') AS fraud_sayisi
+                FROM alarm a
+                JOIN islem i ON i.id = a.islem_id
+                JOIN kart k ON k.id = i.kart_id
+                JOIN hesap h ON h.id = k.hesap_id
+                WHERE h.kullanici_id = ? AND a.id < ?
+                """,
+                (rs, n) -> new AlarmGecmisi(rs.getInt("alarm_sayisi"), rs.getInt("fraud_sayisi")),
+                kullaniciId, alarmId);
     }
 
     /** sp_alarm_karar yetki (ANALIST/ADMIN) ve karar kontrolunu kendisi yapar. */

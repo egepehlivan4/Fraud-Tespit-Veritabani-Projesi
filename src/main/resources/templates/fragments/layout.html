@@ -6,6 +6,8 @@
       head(baslik) : <head> (karakter seti, başlık, tek CSS dosyası, arayüz yardımcı JS'i)
       menu         : soldaki sabit kenar menü, giriş yapan kullanıcının rolüne göre bağlantılar
       ikon(ad)     : yerel Lucide SVG sprite'ından tek ikon (css/icons/lucide.svg)
+      islemSatiri(i, kartGoster) : işlem satırının içi (baş harfler, ad, kategori + tarih, tutar)
+      asistan      : müşteride bekleyen alarm varsa "Bu işlemi siz mi yaptınız?" penceresi
       flash        : "bilgi" / "hata" mesajları (controller'ın model'e koyduğu)
     Tüm stil static/css/app.css'te; font, ikon ve JS yereldir, hiçbir dosya CDN'den gelmez.
 -->
@@ -14,7 +16,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${baslik} + ' — Fraud Tespit'">Fraud Tespit</title>
-    <link rel="preload" th:href="@{/css/fonts/Inter-Regular.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" th:href="@{/css/fonts/Outfit-Latin.woff2}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <script th:src="@{/js/arayuz.js}" defer></script>
 </head>
@@ -69,6 +71,48 @@
     <p th:if="${bilgi}" class="bilgi" th:text="${bilgi}"></p>
     <p th:if="${hata}" class="hata" th:text="${hata}"></p>
 </div>
+
+<!-- İşlem satırı: <li class="islem" th:insert="..."> içinde kullanılır; i = IslemOzet -->
+<div th:fragment="islemSatiri(i, kartGoster)" th:remove="tag">
+    <span class="bas-harf" aria-hidden="true" th:text="${i.basHarfler()}"></span>
+    <div class="islem-ad">
+        <strong th:text="${i.isyeriAdi()}"></strong>
+        <span class="soluk kucuk"><span th:text="|${i.kategoriAdi()} · ${#temporals.format(i.tarih(), 'dd MMM yyyy, HH:mm')}|"></span><span th:if="${kartGoster}" th:text="' · •••• ' + ${i.kartSon4()}"></span></span>
+    </div>
+    <div class="islem-sag">
+        <span class="tutar" th:text="|${#numbers.formatDecimal(i.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></span>
+        <span th:if="${i.durum() == 'REDDEDILDI'}" class="rozet rozet-REDDEDILDI">İade edildi</span>
+    </div>
+</div>
+
+<!-- Fraud Asistanı (müşteri). "bekleyenler" MusteriAsistanAdvice'tan gelir; ilk alarm sorulur, cevaptan
+     sonra açılan sayfada sıradaki sorulur. js/arayuz.js showModal() ile açar: seçim yapılmadan kapanmaz,
+     arkadaki sayfa kullanılamaz. Formlar Onay Bekleyenler ekranıyla aynı adreslere gider (sp_musteri_teyit). -->
+<dialog th:fragment="asistan" th:if="${!bekleyenler.isEmpty()}" th:with="b=${bekleyenler[0]}"
+        class="asistan" id="asistan" aria-labelledby="asistan-baslik">
+    <div class="asistan-ust">
+        <span class="marka-isaret"><svg th:replace="~{fragments/layout :: ikon('shield-check')}"></svg></span>
+        <h2 id="asistan-baslik" tabindex="-1" autofocus>Fraud Asistanı</h2>
+        <span class="etiket" th:if="${bekleyenler.size() > 1}" th:text="|1 / ${bekleyenler.size()}|"></span>
+    </div>
+    <div class="balon">
+        <p class="soluk">Bir işleminiz güvenlik kontrolüne takıldı.</p>
+        <p class="tutar buyuk" th:text="|${#numbers.formatDecimal(b.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></p>
+        <p><strong th:text="${b.isyeriAdi()}"></strong></p>
+        <p class="soluk kucuk" th:text="${#temporals.format(b.tarih(), 'dd MMM yyyy, HH:mm')}"></p>
+        <p class="soru">Bu işlemi siz mi yaptınız?</p>
+    </div>
+    <div class="asistan-butonlar">
+        <form method="post" th:action="@{/musteri/bekleyen-onay/{id}/onayla(id=${b.alarmId()})}">
+            <button class="birincil" type="submit">Evet</button>
+        </form>
+        <form method="post" th:action="@{/musteri/bekleyen-onay/{id}/reddet(id=${b.alarmId()})}"
+              onsubmit="return confirm('Bu işlemi siz yapmadıysanız kartınız bloke edilecek ve tutar iade edilecektir. Onaylıyor musunuz?');">
+            <button type="submit">Hayır</button>
+        </form>
+    </div>
+    <p class="etiket">"Hayır" derseniz kartınız bloke edilir ve tutar iade edilir.</p>
+</dialog>
 
 </body>
 </html>

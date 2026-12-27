@@ -18,7 +18,7 @@
         </form>
         <form method="post" th:action="@{/analist/alarmlar/{id}/karar(id=${alarm.id()})}">
             <input type="hidden" name="karar" value="FRAUD">
-            <button class="fraud tehlike" type="submit" title="Kartı bloke eder, işlemi reddeder ve tutarı hesaba iade eder.">FRAUD — kartı blokla</button>
+            <button class="fraud birincil" type="submit" title="Kartı bloke eder, işlemi reddeder ve tutarı hesaba iade eder.">FRAUD — kartı blokla</button>
         </form>
     </div>
 </div>
@@ -26,46 +26,52 @@
 
 <div th:replace="~{fragments/layout :: flash}"></div>
 
-<table class="ozellik">
-    <tr><th>Tarih</th><td th:text="${#temporals.format(alarm.tarih(), 'dd MMM yyyy, HH:mm')}"></td></tr>
-    <tr><th>Müşteri</th><td th:text="${alarm.sahip()}"></td></tr>
-    <tr><th>İşyeri</th><td th:text="${alarm.isyeriAdi()}"></td></tr>
-    <tr><th>Kart</th><td class="mono" th:text="'•••• ' + ${alarm.kartSon4()}"></td></tr>
-    <tr><th>Tutar</th><td th:text="|${#numbers.formatDecimal(alarm.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td></tr>
-    <tr><th>Toplam risk puanı</th><td th:text="${alarm.toplamPuan()}"></td></tr>
-    <tr><th>Durum</th><td><span class="rozet" th:classappend="${'rozet-' + alarm.durum()}" th:text="${alarm.durum()}"></span></td></tr>
-    <tr><th>Müşteri teyidi</th>
-        <td th:text="${alarm.musteriTeyit() == null ? 'Cevap yok' : (alarm.musteriTeyit() ? 'Onayladı' : 'Reddetti')}"></td>
-    </tr>
-</table>
+<div class="detay">
+    <!-- Fatura kartı: üstte işyeri ve alarm no, etiket solda / değer sağda, en altta durum -->
+    <section class="kart fatura">
+        <div class="fatura-ust">
+            <h2 th:text="${alarm.isyeriAdi()}"></h2>
+            <p class="etiket" th:text="|Alarm #${alarm.id()}|"></p>
+            <p class="etiket" th:text="${#temporals.format(alarm.tarih(), 'dd MMM yyyy, HH:mm')}"></p>
+        </div>
+        <dl class="satirlar">
+            <div><dt>Müşteri</dt><dd th:text="${alarm.sahip()}"></dd></div>
+            <div><dt>Kart</dt><dd th:text="'•••• ' + ${alarm.kartSon4()}"></dd></div>
+            <div><dt>Müşteri teyidi</dt>
+                <dd th:text="${alarm.musteriTeyit() == null ? 'Cevap yok' : (alarm.musteriTeyit() ? 'Onayladı' : 'Reddetti')}"></dd></div>
+            <div><dt>Toplam risk puanı</dt><dd th:text="${alarm.toplamPuan()}"></dd></div>
+            <div class="toplam"><dt>Tutar</dt><dd class="tutar" th:text="|${#numbers.formatDecimal(alarm.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></dd></div>
+        </dl>
+        <div class="fatura-alt"><span class="rozet" th:classappend="${'rozet-' + alarm.durum()}" th:text="${alarm.durum()}"></span></div>
+    </section>
 
-<section class="bolum">
-    <h2>Kural Kırılımı</h2>
-    <table>
-        <tr><th>Kural</th><th class="sayi">Puan</th><th>Açıklama</th></tr>
-        <tr th:each="k : ${aciklama}">
-            <td th:text="${k.kural()}"></td>
-            <td class="sayi" th:text="${k.puan()}"></td>
-            <td class="soluk" th:text="${k.aciklama()}"></td>
-        </tr>
-        <tr th:if="${aciklama.isEmpty()}"><td colspan="3" class="bos">Kayıt yok.</td></tr>
-    </table>
-</section>
+    <!-- Fraud Asistanı: kural tabanlı özet; puanlar veritabanından (fn_alarm_aciklama) gelir -->
+    <section class="kart oneri" th:with="seviye=${alarm.riskSeviyesi()}">
+        <div class="baslik-satir"><h2>Fraud Asistanı</h2>
+            <span class="rozet" th:classappend="${seviye == 'Yüksek' ? 'rozet-FRAUD' : (seviye == 'Orta' ? 'rozet-BEKLIYOR' : '')}"
+                  th:text="|${seviye} risk|"></span></div>
+        <h3>Tetiklenen kurallar</h3>
+        <dl class="satirlar">
+            <div th:each="k : ${aciklama}">
+                <dt><span th:text="${k.kural()}"></span><small th:text="${k.aciklama()}"></small></dt>
+                <dd th:text="'+' + ${k.puan()}"></dd>
+            </div>
+        </dl>
+        <h3>Müşterinin geçmişi</h3>
+        <dl class="satirlar">
+            <div><dt>Önceki alarm sayısı</dt><dd th:text="${gecmis.alarmSayisi()}"></dd></div>
+            <div><dt>Bunlardan FRAUD</dt><dd th:text="${gecmis.fraudSayisi()}"></dd></div>
+        </dl>
+        <p class="not">Bu bir öneridir, kararı analist verir.</p>
+    </section>
+</div>
 
 <section class="bolum">
     <h2>Müşterinin Son İşlemleri</h2>
-    <table>
-        <tr><th>Tarih</th><th>İşyeri</th><th>Kart</th><th class="sayi">Tutar</th><th>Durum</th></tr>
-        <tr th:each="i : ${sonIslemler}">
-            <td th:text="${#temporals.format(i.tarih(), 'dd MMM yyyy, HH:mm')}"></td>
-            <td th:text="${i.isyeriAdi()}"></td>
-            <td class="mono" th:text="'•••• ' + ${i.kartSon4()}"></td>
-            <td class="sayi" th:text="|${#numbers.formatDecimal(i.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
-            <td><span th:if="${i.durum() != 'ONAYLANDI'}" class="rozet" th:classappend="${'rozet-' + i.durum()}" th:text="${i.durum()}"></span>
-                <span th:if="${i.durum() == 'ONAYLANDI'}" class="soluk">ONAYLANDI</span></td>
-        </tr>
-        <tr th:if="${sonIslemler.isEmpty()}"><td colspan="5" class="bos">Kayıt yok.</td></tr>
-    </table>
+    <ul class="kart islemler">
+        <li th:each="i : ${sonIslemler}" th:insert="~{fragments/layout :: islemSatiri(${i}, true)}" class="islem"></li>
+        <li th:if="${sonIslemler.isEmpty()}" class="bos">Kayıt yok.</li>
+    </ul>
 </section>
 </main>
 </body>
