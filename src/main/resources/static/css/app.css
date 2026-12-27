@@ -647,6 +647,13 @@ table.ozellik tr:hover > td { background: none; }
 .islem-sag .rozet { display: block; margin-top: var(--b1); }
 .islemler .bos { padding: var(--b6) 0; text-align: center; color: var(--g-500); }
 
+/* Para Gönder listesi: gelen yeşil (+), giden kırmızı (−) */
+.tutar.gelen { color: var(--yesil); }
+.tutar.giden { color: var(--kirmizi); }
+
+/* Kurallar: alarm eşiği ve transfer limiti yan yana */
+.iki-sutun { display: flex; flex-wrap: wrap; gap: 0 var(--b8); }
+
 /* ---------- alarm detayı: fatura kartı + asistan kartı ---------- */
 .detay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: var(--b4); }
 @media (max-width: 1080px) { .detay { grid-template-columns: minmax(0, 1fr); } }

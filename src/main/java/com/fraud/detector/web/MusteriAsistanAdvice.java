@@ -11,10 +11,11 @@ import java.util.List;
 
 /**
  * Fraud Asistani penceresi her musteri sayfasinda cikabilsin diye bekleyen alarmlari
- * uc musteri controller'inin modeline tek yerden koyar (fragments/layout.html :: asistan).
+ * dort musteri controller'inin modeline tek yerden koyar (fragments/layout.html :: asistan).
  */
 @ControllerAdvice(assignableTypes = {
-        MusteriController.class, MusteriIslemController.class, MusteriOnayController.class})
+        MusteriController.class, MusteriIslemController.class, MusteriOnayController.class,
+        MusteriTransferController.class})
 public class MusteriAsistanAdvice {
 
     private final MusteriOnayService musteriOnayService;

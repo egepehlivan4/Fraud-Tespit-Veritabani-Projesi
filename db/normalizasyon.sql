@@ -286,7 +286,8 @@ ALTER TABLE kural_ihlal ADD FOREIGN KEY (islem_id) REFERENCES islem(id);
 --       işlemleri toplamamak için saklanır. Güncel tutan: trg_islem_risk
 --       (fn_islem_risk) işlem tutarını düşer; fraud kararında
 --       fn_fraud_sonucu_uygula (sp_alarm_karar / sp_musteri_teyit içinden)
---       tutarı iade eder.
+--       tutarı iade eder; müşteriler arası transferde sp_para_gonder
+--       gönderenden düşer, alıcıya ekler (ikisi aynı transaction'da).
 -- ---------------------------------------------------------------------
 
 

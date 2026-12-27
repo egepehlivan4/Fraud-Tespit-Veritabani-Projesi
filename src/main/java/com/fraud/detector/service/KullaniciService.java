@@ -84,7 +84,7 @@ public class KullaniciService {
     }
 
     /**
-     * Once kalici silme denenir. Kullanicinin islem gecmisi varsa FK hatasi gelir;
+     * Once kalici silme denenir. Kullanicinin islem ya da transfer gecmisi varsa FK hatasi gelir;
      * bu durumda kayit silinmez, pasif yapilir (giris yapamaz, gecmis korunur).
      *
      * @return true: tamamen silindi, false: FK nedeniyle pasife alindi

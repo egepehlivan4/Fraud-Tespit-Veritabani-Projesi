@@ -95,10 +95,10 @@ CREATE TABLE kural (
     aktif  BOOLEAN NOT NULL DEFAULT TRUE
 );
 
--- Genel ayarlar (ör. alarm eşiği)
+-- Genel ayarlar: alarm eşiği ve tek transferin üst sınırı
 CREATE TABLE ayar (
     anahtar  VARCHAR(30) PRIMARY KEY,
-    deger    NUMERIC(10,2) NOT NULL CHECK (deger > 0)   -- 0 olursa her işlem alarm açar
+    deger    NUMERIC(10,2) NOT NULL CHECK (deger > 0)   -- 0 olursa her işlem alarm açar, transfer yapılamaz
 );
 
 -- Bir işlemde hangi kural kaç puan verdi (alarmın nedeni)
@@ -122,6 +122,19 @@ CREATE TABLE alarm (
     karar_veren_id INT REFERENCES kullanici(id),
     karar_tarihi   TIMESTAMP,
     olusturma      TIMESTAMP NOT NULL DEFAULT NOW()
+);
+
+-- Müşteriler arası para transferi (sp_para_gonder yazar). Kart işlemi değildir,
+-- bu yüzden islem tablosuna girmez ve fraud kurallarıyla puanlanmaz.
+-- CASCADE yok: transfer geçmişi olan kullanıcı silinemez, uygulama onu pasif yapar.
+CREATE TABLE transfer (
+    id                 SERIAL PRIMARY KEY,
+    gonderen_hesap_id  INT NOT NULL REFERENCES hesap(id),
+    alici_hesap_id     INT NOT NULL REFERENCES hesap(id),
+    tutar              NUMERIC(12,2) NOT NULL CHECK (tutar > 0),
+    aciklama           VARCHAR(100),
+    tarih              TIMESTAMP NOT NULL DEFAULT NOW(),
+    CHECK (gonderen_hesap_id <> alici_hesap_id)
 );
 
 -- =====================================================================
@@ -148,6 +161,17 @@ $$ LANGUAGE plpgsql IMMUTABLE;
 CREATE FUNCTION fn_rol_var_mi(p_kullanici_id INT, p_roller VARCHAR[]) RETURNS BOOLEAN AS $$
     SELECT EXISTS (SELECT 1 FROM kullanici k JOIN rol r ON r.id = k.rol_id
                    WHERE k.id = p_kullanici_id AND r.ad = ANY(p_roller));
+$$ LANGUAGE sql STABLE;
+
+-- fn_hesap_engelli_mi: hesabın BLOKE kartı ya da cevap bekleyen alarmı var mı?
+-- sp_para_gonder hem gönderen hem alıcı için sorar; kontrol tek yerde dursun diye ayrı.
+CREATE FUNCTION fn_hesap_engelli_mi(p_hesap_id INT) RETURNS BOOLEAN AS $$
+    SELECT EXISTS (SELECT 1 FROM kart
+                   WHERE hesap_id = p_hesap_id AND durum = 'BLOKE')
+        OR EXISTS (SELECT 1 FROM alarm a
+                   JOIN islem i ON i.id = a.islem_id
+                   JOIN kart  k ON k.id = i.kart_id
+                   WHERE k.hesap_id = p_hesap_id AND a.durum = 'BEKLIYOR');
 $$ LANGUAGE sql STABLE;
 
 -- ---------------------------------------------------------------------
@@ -445,6 +469,77 @@ BEGIN
 END;
 $$;
 
+-- 4.3 sp_para_gonder
+--  Ne zaman: Müşteri → Para Gönder ekranında "Gönder" butonu.
+--  Ne yapar: kontrolleri sırayla yapar, parayı bir hesaptan diğerine geçirir, transferi kaydeder.
+--  Neden:    iki bakiye ve transfer kaydı tek transaction'da değişir; herhangi bir
+--            adımda hata olursa hepsi geri alınır, para kaybolmaz ya da çoğalmaz.
+CREATE PROCEDURE sp_para_gonder(p_kullanici_id INT, p_alici_iban VARCHAR, p_tutar NUMERIC, p_aciklama VARCHAR)
+LANGUAGE plpgsql AS $$
+DECLARE
+    v_gonderen     INT;                           -- gönderenin hesap id'si
+    v_alici        INT;                           -- alıcının hesap id'si
+    v_alici_aktif  BOOLEAN;
+    v_tutar        NUMERIC := round(p_tutar, 2);  -- kuruştan küçük kısım yuvarlanır
+    v_limit        NUMERIC;
+    v_bakiye       NUMERIC;
+BEGIN
+    -- 1) gönderenin ve alıcının hesabını bul (her müşterinin tek hesabı var)
+    SELECT id INTO v_gonderen FROM hesap WHERE kullanici_id = p_kullanici_id;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Para gönderebileceğiniz bir hesabınız yok';
+    END IF;
+
+    SELECT h.id, u.aktif INTO v_alici, v_alici_aktif
+    FROM hesap h JOIN kullanici u ON u.id = h.kullanici_id
+    WHERE h.iban = p_alici_iban;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Bu IBAN ile kayıtlı hesap bulunamadı';
+    END IF;
+    IF v_alici = v_gonderen THEN
+        RAISE EXCEPTION 'Kendi hesabınıza para gönderemezsiniz';
+    END IF;
+
+    -- 2) iki hesabı kilitle; hep küçük id önce kilitlenir ki aynı anda birbirine
+    --    para gönderen iki kişi birbirini beklemesin (deadlock)
+    PERFORM id FROM hesap WHERE id IN (v_gonderen, v_alici) ORDER BY id FOR UPDATE;
+
+    -- 3) tutar geçerli mi, limiti aşıyor mu
+    IF v_tutar IS NULL OR v_tutar <= 0 THEN
+        RAISE EXCEPTION 'Tutar sıfırdan büyük olmalı';
+    END IF;
+    SELECT deger INTO v_limit FROM ayar WHERE anahtar = 'TRANSFER_LIMIT';
+    IF v_tutar > v_limit THEN
+        RAISE EXCEPTION 'Tek seferde en fazla % TL gönderebilirsiniz', v_limit;
+    END IF;
+
+    -- 4) gönderen engelli mi; kendi hesabı olduğu için nedeni açıkça söylenir
+    IF fn_hesap_engelli_mi(v_gonderen) THEN
+        IF EXISTS (SELECT 1 FROM kart WHERE hesap_id = v_gonderen AND durum = 'BLOKE') THEN
+            RAISE EXCEPTION 'Kartınız bloke olduğu için para gönderemezsiniz';
+        END IF;
+        RAISE EXCEPTION 'Yanıt bekleyen bir güvenlik alarmınız olduğu için para gönderemezsiniz';
+    END IF;
+
+    -- 5) alıcı engelli ya da pasif mi; neden gizli kalır (başkasının durumu açıklanmaz)
+    IF fn_hesap_engelli_mi(v_alici) OR NOT v_alici_aktif THEN
+        RAISE EXCEPTION 'Bu hesaba şu an para gönderilemiyor';
+    END IF;
+
+    -- 6) bakiye yetiyor mu (kilitten sonra okunur, artık değişemez)
+    SELECT bakiye INTO v_bakiye FROM hesap WHERE id = v_gonderen;
+    IF v_bakiye < v_tutar THEN
+        RAISE EXCEPTION 'Yetersiz bakiye (% TL)', v_bakiye;
+    END IF;
+
+    -- 7) gönderenden düş, alıcıya ekle, transferi kaydet
+    UPDATE hesap SET bakiye = bakiye - v_tutar WHERE id = v_gonderen;
+    UPDATE hesap SET bakiye = bakiye + v_tutar WHERE id = v_alici;
+    INSERT INTO transfer(gonderen_hesap_id, alici_hesap_id, tutar, aciklama)
+    VALUES (v_gonderen, v_alici, v_tutar, p_aciklama);
+END;
+$$;
+
 -- =====================================================================
 -- 5) SORGU FONKSİYONLARI (sonuç tablosu döndürdükleri için FUNCTION)
 -- =====================================================================
@@ -534,7 +629,7 @@ INSERT INTO kural(kod, ad, puan, esik) VALUES
  ('HIZ',              'Kısa sürede çok işlem',       30, 3),     -- 10 dk'da 3 işlem
  ('IMKANSIZ_SEYAHAT', 'İmkânsız seyahat',            60, 900);   -- km/saat
 
-INSERT INTO ayar VALUES ('ALARM_ESIK', 60);
+INSERT INTO ayar VALUES ('ALARM_ESIK', 60), ('TRANSFER_LIMIT', 20000);
 
 -- Geçmiş "normal" işlemler: son 90 gün, her kart için günde bir, hep gündüz,
 -- müşterinin kendi şehrinde. Kurallar geçmişi bilsin (ortalama, bilinen
