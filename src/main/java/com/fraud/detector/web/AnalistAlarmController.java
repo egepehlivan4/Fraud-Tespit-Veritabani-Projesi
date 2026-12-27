@@ -1,5 +1,6 @@
 package com.fraud.detector.web;
 
+import com.fraud.detector.common.Etiket;
 import com.fraud.detector.common.VeriHatasiCozumleyici;
 import com.fraud.detector.security.AppUserPrincipal;
 import com.fraud.detector.service.AnalistAlarmService;
@@ -19,9 +20,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AnalistAlarmController {
 
     private final AnalistAlarmService analistAlarmService;
+    private final Etiket etiket;
 
-    public AnalistAlarmController(AnalistAlarmService analistAlarmService) {
+    public AnalistAlarmController(AnalistAlarmService analistAlarmService, Etiket etiket) {
         this.analistAlarmService = analistAlarmService;
+        this.etiket = etiket;
     }
 
     @GetMapping
@@ -38,6 +41,7 @@ public class AnalistAlarmController {
                 .map(alarm -> {
                     model.addAttribute("alarm", alarm);
                     model.addAttribute("aciklama", analistAlarmService.aciklama(id));
+                    model.addAttribute("gecmis", analistAlarmService.digerAlarmlar(alarm));
                     model.addAttribute("sonIslemler", analistAlarmService.sonIslemler(alarm.kullaniciId()));
                     return "analist/alarm-detay";
                 })
@@ -52,7 +56,7 @@ public class AnalistAlarmController {
                          @AuthenticationPrincipal AppUserPrincipal analist, RedirectAttributes ra) {
         try {
             analistAlarmService.karar(id, analist.getId(), karar);
-            ra.addFlashAttribute("bilgi", "Karar kaydedildi: " + karar);
+            ra.addFlashAttribute("bilgi", "Karar kaydedildi: " + etiket.ad(karar));
         } catch (DataAccessException e) {
             ra.addFlashAttribute("hata", VeriHatasiCozumleyici.anlasilirMesaj(e));
         }

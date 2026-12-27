@@ -12,43 +12,71 @@
     <div class="aksiyon"><a class="dugme birincil" th:href="@{/musteri/harcama-yap}"><svg th:replace="~{fragments/layout :: ikon('shopping-bag')}"></svg>Harcama yap</a></div>
 </div>
 
-<!-- Onay bekleyen alarm varsa en üstte gösterilir (alarm tablosundan, durum = BEKLIYOR). -->
-<div class="liste" th:if="${!bekleyenler.isEmpty()}">
-    <a th:href="@{/musteri/bekleyen-onay}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg><strong>Onayınızı bekleyen işlemler var<span class="badge" th:text="${bekleyenler.size()}"></span></strong><span class="soluk">"Bu işlemi siz mi yaptınız?" sorusunu yanıtlayın</span></a>
+<div class="pano pano-ust">
+    <div class="sutun">
+        <section class="kart pastel bakiye" th:each="h : ${hesaplar}">
+            <p class="etiket">Bakiye</p>
+            <p class="tutar buyuk" th:text="|${#numbers.formatDecimal(h.bakiye(), 1, 'POINT', 2, 'COMMA')} ₺|"></p>
+            <span class="mono" th:text="${h.iban().replaceAll('(.{4})(?!$)', '$1 ')}"></span>
+        </section>
+    </div>
+    <div class="sutun">
+        <section class="kart banka-karti" th:each="k : ${kartlar}" th:classappend="${k.durum() == 'BLOKE'} ? 'bloke'">
+            <div><svg th:replace="~{fragments/layout :: logo('k' + ${k.id()})}"></svg>
+                <span class="rozet" th:classappend="${'rozet-' + k.durum()}" th:text="${@etiket.ad(k.durum())}"></span></div>
+            <span class="no" th:text="'•••• •••• •••• ' + ${k.son4()}"></span>
+            <span class="etiket" th:text="${k.sahip()}"></span>
+        </section>
+    </div>
+    <div class="sutun">
+        <section class="kart">
+            <p class="etiket">Bu ayki harcama</p>
+            <p class="tutar buyuk" th:text="|${#numbers.formatDecimal(buAy.toplam(), 1, 'POINT', 2, 'COMMA')} ₺|"></p>
+        </section>
+        <section class="kart">
+            <p class="etiket">Bu ayki işlem sayısı</p>
+            <p class="tutar buyuk" th:text="${buAy.adet()}"></p>
+        </section>
+    </div>
 </div>
-<p class="soluk" th:if="${bekleyenler.isEmpty()}">Onayınızı bekleyen işlem yok.</p>
 
-<section class="bolum">
-    <h2>Hesabım</h2>
-    <table>
-        <tr><th>IBAN</th><th class="sayi">Bakiye</th></tr>
-        <tr th:each="h : ${hesaplar}">
-            <td class="mono" th:text="${h.iban().replaceAll('(.{4})(?!$)', '$1 ')}"></td>
-            <td class="sayi" th:text="|${#numbers.formatDecimal(h.bakiye(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
-        </tr>
-        <tr th:if="${hesaplar.isEmpty()}"><td colspan="2" class="bos">Kayıt yok.</td></tr>
-    </table>
-</section>
+<!-- Grafikler: js/grafikler.js sayıları aşağıdaki listelerin data-deger alanlarından okur. -->
+<div class="pano pano-grafik" th:unless="${aylar.isEmpty()}">
+    <section class="kart">
+        <h2>Aylık harcama</h2>
+        <div class="grafik"><canvas id="aylik-grafik" aria-hidden="true"></canvas></div>
+        <ul class="gizli" id="aylik-veri">
+            <li th:each="a : ${aylar}" th:with="ad=${#temporals.format(a.ay(), 'MMM yyyy')}"
+                th:attr="data-ad=${ad},data-deger=${a.toplam()}"
+                th:text="|${ad}: ${#numbers.formatDecimal(a.toplam(), 1, 'POINT', 2, 'COMMA')} ₺|"></li>
+        </ul>
+    </section>
+    <section class="kart">
+        <h2>Kategori dağılımı</h2>
+        <div class="halka">
+            <div class="grafik"><canvas id="kategori-grafik" aria-hidden="true"></canvas></div>
+            <ul class="grafik-aciklama" id="kategori-veri">
+                <li th:each="k : ${kategoriler}" th:attr="data-ad=${k.kategori()},data-deger=${k.toplam()}">
+                    <span class="nokta"></span><span th:text="${k.kategori()}"></span>
+                    <span class="tutar" th:text="|${#numbers.formatDecimal(k.toplam(), 1, 'POINT', 2, 'COMMA')} ₺|"></span>
+                </li>
+            </ul>
+        </div>
+    </section>
+</div>
 
-<section class="bolum">
-    <h2>Kartlarım</h2>
-    <table>
-        <tr><th>Kart numarası</th><th>Durum</th></tr>
-        <tr th:each="k : ${kartlar}">
-            <td class="mono" th:text="'•••• ' + ${k.son4()}"></td>
-            <td><span class="rozet" th:classappend="${'rozet-' + k.durum()}" th:text="${k.durum()}"></span></td>
-        </tr>
-        <tr th:if="${kartlar.isEmpty()}"><td colspan="2" class="bos">Kayıt yok.</td></tr>
-    </table>
-</section>
-
-<section class="bolum">
-    <h2>Nasıl çalışır?</h2>
-    <ul class="adimlar">
-        <li>Her harcama fraud kurallarına göre puanlanır. Puan alarm eşiğini aşarsa işlem incelemeye alınır.</li>
-        <li>"Bu işlemi siz mi yaptınız?" sorusuna <strong>Onay Bekleyenler</strong> ekranından cevap verirsiniz; "Ben yapmadım" derseniz kart bloke edilir ve tutar iade edilir.</li>
+<section class="kart">
+    <div class="baslik-satir"><h2>Son işlemler</h2><a class="dugme sessiz" th:href="@{/musteri/islemlerim}">Tümünü gör</a></div>
+    <ul class="islemler">
+        <li th:each="satir : ${sonIslemler}" class="islem">
+            <th:block th:replace="~{fragments/layout :: islemSatiri(islem=${satir}, kartGoster=false)}"></th:block>
+        </li>
+        <li th:if="${sonIslemler.isEmpty()}" class="bos">Henüz işlem yok.</li>
     </ul>
 </section>
 </main>
+<dialog th:replace="~{fragments/layout :: asistan}"></dialog>
+<script th:src="@{/js/vendor/chart.umd.min.js}" defer></script>
+<script th:src="@{/js/grafikler.js}" defer></script>
 </body>
 </html>

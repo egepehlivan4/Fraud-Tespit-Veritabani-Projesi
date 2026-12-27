@@ -2,6 +2,7 @@ package com.fraud.detector.service;
 
 import com.fraud.detector.model.AlarmAciklama;
 import com.fraud.detector.model.AlarmDetay;
+import com.fraud.detector.model.AlarmGecmisi;
 import com.fraud.detector.model.AlarmOzet;
 import com.fraud.detector.model.IslemOzet;
 import com.fraud.detector.repository.AlarmRepository;
@@ -15,6 +16,7 @@ import java.util.Optional;
 public class AnalistAlarmService {
 
     private static final int BAGLAM_ISLEM_SAYISI = 10;
+    private static final int ANA_SAYFA_ALARM_SAYISI = 5;
 
     private final AlarmRepository alarmRepository;
     private final IslemRepository islemRepository;
@@ -28,6 +30,11 @@ public class AnalistAlarmService {
         return alarmRepository.listele(durumFiltre);
     }
 
+    /** Ana sayfa: en yuksek puanli 5 bekleyen alarm. */
+    public List<AlarmOzet> enRiskliBekleyenler() {
+        return alarmRepository.enRiskliBekleyenler(ANA_SAYFA_ALARM_SAYISI);
+    }
+
     public Optional<AlarmDetay> detay(int alarmId) {
         return alarmRepository.bul(alarmId);
     }
@@ -39,6 +46,10 @@ public class AnalistAlarmService {
     /** Baglam icin musterinin (tum kartlari dahil) son islemleri. */
     public List<IslemOzet> sonIslemler(int kullaniciId) {
         return islemRepository.gecmis(kullaniciId, null, null, null, BAGLAM_ISLEM_SAYISI, 0);
+    }
+
+    public AlarmGecmisi digerAlarmlar(AlarmDetay alarm) {
+        return alarmRepository.digerAlarmlar(alarm.kullaniciId(), alarm.id());
     }
 
     public void karar(int alarmId, int analistId, String karar) {

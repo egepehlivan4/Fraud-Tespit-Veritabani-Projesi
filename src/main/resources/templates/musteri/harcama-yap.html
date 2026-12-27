@@ -17,7 +17,7 @@
     <label>Kart
         <select name="kartId" required>
             <option th:each="k : ${kartlar}" th:value="${k.id()}"
-                    th:text="'•••• ' + ${k.son4()} + ' (' + ${k.durum()} + ')'"></option>
+                    th:text="'•••• ' + ${k.son4()} + ' (' + ${@etiket.ad(k.durum())} + ')'"></option>
         </select>
     </label>
     <label>İşyeri
@@ -32,5 +32,6 @@
     <div class="form-alt"><button class="birincil" type="submit">Harcama Yap</button></div>
 </form>
 </main>
+<dialog th:replace="~{fragments/layout :: asistan}"></dialog>
 </body>
 </html>

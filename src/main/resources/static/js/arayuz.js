@@ -87,4 +87,65 @@
             if (e.target.checkValidity && e.target.checkValidity()) { hataSil(e.target); }
         });
     });
+
+    // 4) Fraud Asistanı (fragments/layout.html :: asistan): bekleyen alarm varsa pencereyi açar.
+    //    showModal() arkadaki sayfayı kullanılamaz yapar. Esc ile kapanmaz; tarayıcı yine de
+    //    kapatırsa (ör. geri hareketi) hemen yeniden açılır. Yalnız Evet/Hayır ile sayfa ilerler.
+    var asistan = document.getElementById('asistan');
+    if (asistan) {
+        asistan.showModal();
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') { e.preventDefault(); }
+        }, true);
+        asistan.addEventListener('cancel', function (e) { e.preventDefault(); });
+        asistan.addEventListener('close', function () { asistan.showModal(); });
+    }
+
+    // 5) Giriş sayfası derinliği: farenin ekrandaki yeri (-1..1) CSS değişkenine yazılır, kartları
+    //    app.css (.yuzen) kaydırır. Dokunmatik ekranda ve "hareketi azalt" açıkken çalışmaz.
+    var sahne = document.querySelector('.sahne');
+    if (sahne && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+        document.addEventListener('pointermove', function (e) {
+            sahne.style.setProperty('--fx', (e.clientX / innerWidth * 2 - 1).toFixed(3));
+            sahne.style.setProperty('--fy', (e.clientY / innerHeight * 2 - 1).toFixed(3));
+        }, { passive: true });
+    }
+
+    // 6) Ana sayfadaki büyük sayılar 0'dan değerine sayar (yalnız görünüm: sayı sunucudan hazır gelir,
+    //    sonunda sunucunun yazdığı metin aynen geri konur). Hareketi azalt açıkken çalışmaz.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.querySelectorAll('.pano .buyuk').forEach(function (e) {
+            var metin = e.textContent;
+            var p = metin.match(/^([\d.]+)(?:,(\d+))?(.*)$/);          // "7.765,00 ₺" → 7.765 | 00 | " ₺"
+            if (!p) { return; }
+            var hedef = Number(p[1].replace(/\./g, '') + '.' + (p[2] || 0));
+            var hane = (p[2] || '').length;
+            var bas = null;
+            function adim(t) {
+                if (bas === null) { bas = t; }
+                var oran = Math.min((t - bas) / 600, 1);
+                if (oran === 1) { e.textContent = metin; return; }
+                var deger = hedef * (1 - Math.pow(1 - oran, 3));       // sona doğru yavaşlar
+                e.textContent = (hane ? deger : Math.round(deger)).toLocaleString('tr-TR',
+                    { minimumFractionDigits: hane, maximumFractionDigits: hane }) + p[3];
+                requestAnimationFrame(adim);
+            }
+            requestAnimationFrame(adim);
+        });
+    }
+
+    // 7) Banka kartı fare üstündeyken en fazla 6 derece eğilir; açı ve ışık CSS değişkeniyle verilir.
+    if (matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+        document.querySelectorAll('.banka-karti:not(.bloke)').forEach(function (kart) {
+            kart.addEventListener('pointermove', function (e) {
+                var r = kart.getBoundingClientRect();
+                var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;   // 0..1
+                kart.style.setProperty('--ey', ((x - 0.5) * 12).toFixed(2) + 'deg');
+                kart.style.setProperty('--ex', ((0.5 - y) * 12).toFixed(2) + 'deg');
+                kart.style.setProperty('--ix', (x * 100).toFixed(0) + '%');
+                kart.style.setProperty('--iy', (y * 100).toFixed(0) + '%');
+            });
+            kart.addEventListener('pointerleave', function () { kart.removeAttribute('style'); });
+        });
+    }
 })();

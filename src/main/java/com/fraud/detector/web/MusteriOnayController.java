@@ -6,7 +6,6 @@ import com.fraud.detector.service.MusteriOnayService;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
-import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,9 +22,9 @@ public class MusteriOnayController {
         this.musteriOnayService = musteriOnayService;
     }
 
+    /** Liste modele MusteriAsistanAdvice'tan "bekleyenler" adiyla gelir. */
     @GetMapping
-    public String liste(Model model, @AuthenticationPrincipal AppUserPrincipal kullanici) {
-        model.addAttribute("bekleyenler", musteriOnayService.bekleyenler(kullanici.getId()));
+    public String liste() {
         return "musteri/bekleyen-onay";
     }
 

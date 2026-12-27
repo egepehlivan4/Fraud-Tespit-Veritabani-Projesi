@@ -18,7 +18,7 @@
     <label>Rol
         <select name="rol">
             <option value="" th:selected="${secilenRol == null}">Hepsi</option>
-            <option th:each="r : ${roller}" th:value="${r.ad()}" th:text="${r.ad()}"
+            <option th:each="r : ${roller}" th:value="${r.ad()}" th:text="${@etiket.ad(r.ad())}"
                     th:selected="${r.ad() == secilenRol}"></option>
         </select>
     </label>
@@ -38,13 +38,13 @@
         <td th:text="${k.id()}"></td>
         <td th:text="${k.adSoyad()}"></td>
         <td th:text="${k.email()}"></td>
-        <td th:text="${k.rolAdi()}"></td>
+        <td th:text="${@etiket.ad(k.rolAdi())}"></td>
         <td><span class="rozet" th:classappend="${k.aktif()} ? 'rozet-AKTIF' : 'rozet-PASIF'" th:text="${k.aktif()} ? 'Aktif' : 'Pasif'"></span></td>
         <td class="eylem">
             <a class="dugme sessiz" th:href="@{/admin/kullanicilar/{id}/duzenle(id=${k.id()})}">Düzenle</a>
             <form method="post" th:action="@{/admin/kullanicilar/{id}/sil(id=${k.id()})}"
                   onsubmit="return confirm('Bu kullanıcıyı silmek/pasif yapmak istediğinize emin misiniz?');">
-                <button class="sessiz tehlike-yazi" type="submit">Sil</button>
+                <button class="sessiz" type="submit">Sil</button>
             </form>
         </td>
     </tr>

@@ -17,9 +17,9 @@
     <label>Durum
         <select name="durum">
             <option value="" th:selected="${secilenDurum == null}">Hepsi</option>
-            <option value="BEKLIYOR" th:selected="${secilenDurum == 'BEKLIYOR'}">BEKLIYOR</option>
-            <option value="FRAUD" th:selected="${secilenDurum == 'FRAUD'}">FRAUD</option>
-            <option value="TEMIZ" th:selected="${secilenDurum == 'TEMIZ'}">TEMIZ</option>
+            <option value="BEKLIYOR" th:selected="${secilenDurum == 'BEKLIYOR'}">Bekliyor</option>
+            <option value="FRAUD" th:selected="${secilenDurum == 'FRAUD'}">Fraud</option>
+            <option value="TEMIZ" th:selected="${secilenDurum == 'TEMIZ'}">Temiz</option>
         </select>
     </label>
     <button type="submit">Filtrele</button>
@@ -32,9 +32,9 @@
         <td th:text="${#temporals.format(a.tarih(), 'dd MMM yyyy, HH:mm')}"></td>
         <td th:text="${a.sahip()}"></td>
         <td th:text="${a.isyeriAdi()}"></td>
-        <td class="sayi" th:text="|${#numbers.formatDecimal(a.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
+        <td class="sayi tutar" th:text="|${#numbers.formatDecimal(a.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
         <td class="sayi" th:text="${a.toplamPuan()}"></td>
-        <td><span class="rozet" th:classappend="${'rozet-' + a.durum()}" th:text="${a.durum()}"></span></td>
+        <td><span class="rozet" th:classappend="${'rozet-' + a.durum()}" th:text="${@etiket.ad(a.durum())}"></span></td>
         <td th:text="${a.musteriTeyit() == null ? 'Cevap yok' : (a.musteriTeyit() ? 'Onayladı' : 'Reddetti')}"></td>
     </tr>
     <tr th:if="${alarmlar.isEmpty()}"><td colspan="8" class="bos">Bu filtreye uyan alarm yok.</td></tr>

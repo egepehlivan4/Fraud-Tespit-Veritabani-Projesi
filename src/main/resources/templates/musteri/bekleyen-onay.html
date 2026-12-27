@@ -18,19 +18,20 @@
     <tr th:each="b : ${bekleyenler}">
         <td th:text="${#temporals.format(b.tarih(), 'dd MMM yyyy, HH:mm')}"></td>
         <td th:text="${b.isyeriAdi()}"></td>
-        <td class="sayi" th:text="|${#numbers.formatDecimal(b.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
+        <td class="sayi tutar" th:text="|${#numbers.formatDecimal(b.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
         <td class="eylem">
             <form method="post" th:action="@{/musteri/bekleyen-onay/{id}/onayla(id=${b.alarmId()})}">
                 <button class="onayla" type="submit">Ben yaptım</button>
             </form>
             <form method="post" th:action="@{/musteri/bekleyen-onay/{id}/reddet(id=${b.alarmId()})}"
                   onsubmit="return confirm('Bu işlemi siz yapmadıysanız kartınız bloke edilecek ve tutar iade edilecektir. Onaylıyor musunuz?');">
-                <button class="reddet tehlike" type="submit">Ben yapmadım</button>
+                <button class="reddet" type="submit">Ben yapmadım</button>
             </form>
         </td>
     </tr>
     <tr th:if="${bekleyenler.isEmpty()}"><td colspan="4" class="bos">Bekleyen onayınız yok.</td></tr>
 </table>
 </main>
+<dialog th:replace="~{fragments/layout :: asistan}"></dialog>
 </body>
 </html>

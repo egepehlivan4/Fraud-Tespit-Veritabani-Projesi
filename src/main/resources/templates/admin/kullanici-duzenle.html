@@ -16,7 +16,7 @@
     <label>Email <input type="email" name="email" th:value="${kullanici.email()}" required></label>
     <label>Rol
         <select name="rolId" required>
-            <option th:each="r : ${roller}" th:value="${r.id()}" th:text="${r.ad()}"
+            <option th:each="r : ${roller}" th:value="${r.id()}" th:text="${@etiket.ad(r.ad())}"
                     th:selected="${r.id() == kullanici.rolId()}"></option>
         </select>
     </label>
