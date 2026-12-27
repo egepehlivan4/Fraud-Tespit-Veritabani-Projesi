@@ -100,4 +100,14 @@
         asistan.addEventListener('cancel', function (e) { e.preventDefault(); });
         asistan.addEventListener('close', function () { asistan.showModal(); });
     }
+
+    // 5) Giriş sayfası derinliği: farenin ekrandaki yeri (-1..1) CSS değişkenine yazılır, kartları
+    //    app.css (.yuzen) kaydırır. Dokunmatik ekranda ve "hareketi azalt" açıkken çalışmaz.
+    var sahne = document.querySelector('.sahne');
+    if (sahne && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+        document.addEventListener('pointermove', function (e) {
+            sahne.style.setProperty('--fx', (e.clientX / innerWidth * 2 - 1).toFixed(3));
+            sahne.style.setProperty('--fy', (e.clientY / innerHeight * 2 - 1).toFixed(3));
+        }, { passive: true });
+    }
 })();

@@ -1,4 +1,4 @@
-# İster Kontrolü — BMT-311 Fraud Tespit Sistemi
+# İster Kontrolü — BMT-311 FraudGuard (Fraud Tespit Sistemi)
 
 Her ister için: nasıl sağlandığı ve kanıtı (dosya / ekran / test).
 `scripts/demo-reset.sh` sonrası `mvn test` → 9 test sınıfı, 67 test, 0 hata.

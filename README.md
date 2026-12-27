@@ -1,4 +1,4 @@
-# Fraud Tespit Sistemi
+# FraudGuard — Fraud Tespit Sistemi
 
 BMT-311 Veri Tabanı Yönetim Sistemleri dönem projesi. Kart işlemlerini
 5 kurala göre puanlayıp şüpheli olanlar için alarm açan bir sistem.

@@ -4,7 +4,8 @@
 <!--
     Ortak parçalar — her sayfa bunları th:replace ile kullanır:
       head(baslik) : <head> (karakter seti, başlık, tek CSS dosyası, arayüz yardımcı JS'i)
-      menu         : soldaki sabit kenar menü, giriş yapan kullanıcının rolüne göre bağlantılar
+      menu         : renkli zemin + soldaki yüzen cam menü, giriş yapan kullanıcının rolüne göre bağlantılar
+      logo(p)      : FraudGuard işareti (p: gradyan id öneki)
       ikon(ad)     : yerel Lucide SVG sprite'ından tek ikon (css/icons/lucide.svg)
       islemSatiri(islem, kartGoster) : işlem satırının içi (baş harfler, ad, kategori + tarih, tutar)
       asistan      : müşteride bekleyen alarm varsa "Bu işlemi siz mi yaptınız?" penceresi
@@ -15,7 +16,7 @@
 <head th:fragment="head(baslik)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title th:text="${baslik} + ' — Fraud Tespit'">Fraud Tespit</title>
+    <title th:text="${baslik} + ' — FraudGuard'">FraudGuard</title>
     <link rel="icon" type="image/svg+xml" th:href="@{/css/icons/favicon.svg}">
     <link rel="preload" th:href="@{/css/fonts/Outfit-Latin.woff2}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" th:href="@{/css/app.css}">
@@ -26,11 +27,30 @@
 
 <svg th:fragment="ikon(ad)" class="ikon" aria-hidden="true"><use th:href="@{/css/icons/lucide.svg} + '#' + ${ad}"></use></svg>
 
-<aside class="yan" th:fragment="menu"><div class="yan-ic">
+<!-- FraudGuard işareti (özgün çizim): küçük bir kartı saran iki sinyal dalgası, aşağıda kalkan olur.
+     p = gradyan id öneki; aynı sayfada iki logo varsa id'ler çakışmasın diye her kullanımda farklı verilir. -->
+<svg th:fragment="logo(p)" class="logo" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+    <defs>
+        <linearGradient th:id="${p + '-mavi'}" x1="4" y1="4" x2="44" y2="26" gradientUnits="userSpaceOnUse"><stop stop-color="#2F8BFF"/><stop offset=".55" stop-color="#35C3E8"/><stop offset="1" stop-color="#3FDDA8"/></linearGradient>
+        <linearGradient th:id="${p + '-pembe'}" x1="6" y1="22" x2="42" y2="42" gradientUnits="userSpaceOnUse"><stop stop-color="#8A6BFF"/><stop offset=".5" stop-color="#FF6FAE"/><stop offset="1" stop-color="#FFA45C"/></linearGradient>
+    </defs>
+    <g stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round">
+        <path pathLength="1" th:attr="stroke=|url(#${p}-mavi)|" d="M4.5 9V21.5C4.5 33 13 40.5 24 45 35 40.5 43.5 33 43.5 21.5V9"/>
+        <path pathLength="1" th:attr="stroke=|url(#${p}-pembe)|" d="M13 21.5C13 28 17.6 32.4 24 35.4 30.4 32.4 35 28 35 21.5"/>
+    </g>
+    <rect x="12" y="4" width="24" height="12.5" rx="4" th:attr="fill=|url(#${p}-pembe)|"/>
+</svg>
+
+<!-- Renkli zemin: her sayfada bir kez (menüyle gelir, giriş sayfası kendisi çağırır) -->
+<div class="zemin" th:fragment="zemin" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+<th:block th:fragment="menu">
+<div th:replace="~{fragments/layout :: zemin}"></div>
+<aside class="yan"><div class="yan-ic">
     <!-- logo, rolün ana sayfasına gider -->
-    <a class="marka" sec:authorize="hasRole('MUSTERI')" th:href="@{/musteri}"><span class="marka-isaret"><svg th:replace="~{fragments/layout :: ikon('shield-check')}"></svg></span>Fraud Tespit</a>
-    <a class="marka" sec:authorize="hasRole('ANALIST')" th:href="@{/analist}"><span class="marka-isaret"><svg th:replace="~{fragments/layout :: ikon('shield-check')}"></svg></span>Fraud Tespit</a>
-    <a class="marka" sec:authorize="hasRole('ADMIN')" th:href="@{/admin}"><span class="marka-isaret"><svg th:replace="~{fragments/layout :: ikon('shield-check')}"></svg></span>Fraud Tespit</a>
+    <a class="marka" sec:authorize="hasRole('MUSTERI')" th:href="@{/musteri}"><svg th:replace="~{fragments/layout :: logo('m')}"></svg>FraudGuard</a>
+    <a class="marka" sec:authorize="hasRole('ANALIST')" th:href="@{/analist}"><svg th:replace="~{fragments/layout :: logo('m')}"></svg>FraudGuard</a>
+    <a class="marka" sec:authorize="hasRole('ADMIN')" th:href="@{/admin}"><svg th:replace="~{fragments/layout :: logo('m')}"></svg>FraudGuard</a>
 
     <nav class="menu" sec:authorize="hasRole('MUSTERI')">
         <a th:href="@{/musteri}"><svg th:replace="~{fragments/layout :: ikon('layout-dashboard')}"></svg>Ana sayfa</a>
@@ -67,6 +87,7 @@
         </form>
     </div>
 </div></aside>
+</th:block>
 
 <div th:fragment="flash" th:remove="tag">
     <p th:if="${bilgi}" class="bilgi" th:text="${bilgi}"></p>
@@ -92,7 +113,7 @@
 <dialog th:fragment="asistan" th:if="${!bekleyenler.isEmpty()}" th:with="b=${bekleyenler[0]}"
         class="asistan" id="asistan" aria-labelledby="asistan-baslik">
     <div class="asistan-ust">
-        <span class="marka-isaret"><svg th:replace="~{fragments/layout :: ikon('shield-check')}"></svg></span>
+        <svg th:replace="~{fragments/layout :: logo('a')}"></svg>
         <h2 id="asistan-baslik" tabindex="-1" autofocus>Fraud Asistanı</h2>
         <span class="etiket" th:text="|${bekleyenler.size()} işlem yanıt bekliyor|"></span>
     </div>

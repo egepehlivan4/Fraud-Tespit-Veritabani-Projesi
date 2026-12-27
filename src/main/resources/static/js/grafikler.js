@@ -22,7 +22,7 @@
     if (!aylik) { return; }          // hiç işlemi olmayan müşteride grafik bölümü yok
 
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-    Chart.defaults.color = '#6B707B';
+    Chart.defaults.color = '#484C56';
 
     var aylar = oku('aylik-veri');
     new Chart(aylik, {
@@ -45,9 +45,9 @@
                 tooltip: { displayColors: false, callbacks: { label: function (c) { return tl(c.parsed.y); } } }
             },
             scales: {
-                x: { grid: { display: false }, border: { color: '#E6E8EC' } },
+                x: { grid: { display: false }, border: { color: 'rgba(23, 24, 28, .15)' } },
                 y: {
-                    beginAtZero: true, border: { display: false }, grid: { color: '#EFF1F4' },
+                    beginAtZero: true, border: { display: false }, grid: { color: 'rgba(23, 24, 28, .07)' },
                     ticks: { maxTicksLimit: 5, callback: function (v) { return v.toLocaleString('tr-TR') + ' ₺'; } }
                 }
             }

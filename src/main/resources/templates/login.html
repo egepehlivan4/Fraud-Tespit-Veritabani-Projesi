@@ -2,10 +2,37 @@
 <html lang="tr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Giriş')}"></head>
 <body>
-<main class="giris pastel">
-    <div class="giris-ic">
-        <span class="marka"><span class="marka-isaret"><svg th:replace="~{fragments/layout :: ikon('shield-check')}"></svg></span>Fraud Tespit</span>
-        <h1>Giriş yap</h1>
+<div th:replace="~{fragments/layout :: zemin}"></div>
+<!-- acilis: açılış animasyonu; hata/çıkış mesajıyla dönüldüğünde oynamaz, mesaj hemen görünür -->
+<main class="giris" th:classappend="${param.error == null and param.pasif == null and param.cikis == null} ? 'acilis'">
+    <section class="tanitim">
+        <div class="marka"><svg th:replace="~{fragments/layout :: logo('b')}"></svg><span>FraudGuard</span></div>
+        <h1>Kartınız güvende.</h1>
+        <!-- Süs amaçlı örnek kartlar: sabit yazı, veritabanından gelmez -->
+        <div class="sahne" aria-hidden="true">
+            <div class="yuzen y1"><div class="cam">
+                <p class="etiket">Örnek bakiye</p>
+                <p class="tutar buyuk">24.850,00 ₺</p>
+                <span class="mono">•••• 4821</span>
+            </div></div>
+            <div class="yuzen y2"><div class="cam">
+                <p class="etiket">Haftalık harcama</p>
+                <svg class="mini-grafik" viewBox="0 0 210 72" preserveAspectRatio="none">
+                    <defs><linearGradient id="mini-dolgu" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#3B9FE6" stop-opacity=".35"/><stop offset="1" stop-color="#3B9FE6" stop-opacity="0"/></linearGradient></defs>
+                    <path fill="url(#mini-dolgu)" d="M0 54C18 50 24 34 42 36S68 56 84 50 108 18 126 22 152 42 168 34 194 8 210 10V72H0Z"/>
+                    <path fill="none" stroke="#3B9FE6" stroke-width="3" stroke-linecap="round" d="M0 54C18 50 24 34 42 36S68 56 84 50 108 18 126 22 152 42 168 34 194 8 210 10"/>
+                </svg>
+            </div></div>
+            <div class="yuzen y3"><div class="cam">
+                <span class="bas-harf"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg></span>
+                <div><strong>Şüpheli işlem durduruldu</strong><span class="soluk kucuk">Kuyumcu · 03:12 · 4.000,00 ₺</span></div>
+            </div></div>
+        </div>
+    </section>
+
+    <section class="giris-ic cam">
+        <div class="marka"><svg th:replace="~{fragments/layout :: logo('f')}"></svg>FraudGuard</div>
+        <h2>Giriş yap</h2>
         <p class="alt">Hesabınıza erişmek için e-posta ve şifrenizi girin.</p>
 
         <p th:if="${param.error}" class="hata">E-posta veya şifre hatalı.</p>
@@ -21,8 +48,8 @@
             </label>
             <button class="birincil" type="submit">Giriş yap</button>
         </form>
-    </div>
-    <small>BMT-311 Veri Tabanı Yönetim Sistemleri dönem projesi</small>
+        <small>BMT-311 Veri Tabanı Yönetim Sistemleri dönem projesi</small>
+    </section>
 </main>
 </body>
 </html>
