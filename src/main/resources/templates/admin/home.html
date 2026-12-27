@@ -12,14 +12,17 @@
     <div class="aksiyon"><a class="dugme birincil" th:href="@{/admin/islem-simulatoru}"><svg th:replace="~{fragments/layout :: ikon('flask-conical')}"></svg>İşlem simülatörü</a></div>
 </div>
 
-<!-- Kenar menüdeki bağlantılar burada tekrarlanmaz. -->
-<section>
-    <h2>Bu panelden</h2>
-    <ul class="adimlar">
-        <li>Kullanıcı, işyeri ve kuralları ekler, günceller, silersiniz. Yeni müşteriye hesap ve kart otomatik açılır.</li>
-        <li>İşlem simülatörü serbest formla veya hazır senaryolarla (hız, imkânsız seyahat) işlem ekler.</li>
-        <li>Analist ekranlarına (Alarmlar, Raporlar) da girebilirsiniz.</li>
-    </ul>
+<div class="pano pano-sayi">
+    <section th:replace="~{fragments/layout :: sayiKarti('Kullanıcı', ${sayilar.kullanici()}, 'users', 'renk-mavi')}"></section>
+    <section th:replace="~{fragments/layout :: sayiKarti('İşyeri', ${sayilar.isyeri()}, 'store', 'renk-pembe')}"></section>
+    <section th:replace="~{fragments/layout :: sayiKarti('Aktif kural', ${sayilar.aktifKural()}, 'sliders-horizontal', 'renk-mor')}"></section>
+    <section th:replace="~{fragments/layout :: sayiKarti('Bugünkü işlem', ${sayilar.bugunkuIslem()}, 'receipt-text', 'renk-nane')}"></section>
+</div>
+
+<section class="kart">
+    <h2>Şehirlere göre işlemler <span class="etiket">işlem sayısı</span></h2>
+    <ul th:replace="~{fragments/layout :: cubukListe(${sehirler})}"></ul>
+    <p class="bos-durum" th:if="${sehirler.isEmpty()}">Henüz işlem yok.</p>
 </section>
 </main>
 </body>

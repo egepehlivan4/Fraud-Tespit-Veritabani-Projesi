@@ -20,6 +20,14 @@ class GorunumKurallariTest {
         assertThat(alarm.riskSeviyesi()).isEqualTo(beklenen);
     }
 
+    @ParameterizedTest
+    @CsvSource({"0,0", "75,75", "100,100", "165,100"})
+    void halkaDolulugu_yuzdeTasmaz(int puan, int beklenen) {
+        AlarmDetay alarm = new AlarmDetay(1, LocalDateTime.now(), "Kızılay Market", "1111", "Ayşe",
+                BigDecimal.TEN, puan, "BEKLIYOR", null, 1, 3);
+        assertThat(alarm.halkaDolulugu()).isEqualTo(beklenen);
+    }
+
     @Test
     void basHarfler_ilkIkiKelimeVeTurkceBuyukHarf() {
         assertThat(islem("Eskişehir Yolu Petrol").basHarfler()).isEqualTo("EY");

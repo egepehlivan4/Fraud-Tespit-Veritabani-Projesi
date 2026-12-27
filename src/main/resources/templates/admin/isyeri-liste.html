@@ -31,7 +31,7 @@
             <a class="dugme sessiz" th:href="@{/admin/isyeriler/{id}/duzenle(id=${y.id()})}">Düzenle</a>
             <form method="post" th:action="@{/admin/isyeriler/{id}/sil(id=${y.id()})}"
                   onsubmit="return confirm('Bu işyerini silmek istediğinize emin misiniz?');">
-                <button class="sessiz tehlike-yazi" type="submit">Sil</button>
+                <button class="sessiz" type="submit">Sil</button>
             </form>
         </td>
     </tr>

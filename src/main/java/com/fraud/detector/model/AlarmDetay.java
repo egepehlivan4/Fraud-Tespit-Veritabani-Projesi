@@ -24,4 +24,9 @@ public record AlarmDetay(
         }
         return toplamPuan >= 60 ? "Orta" : "Düşük";
     }
+
+    /** Dairesel gostergenin dolulugu (0-100): 100 puanda (Yuksek risk) halka tam dolar, ustu tasmaz. */
+    public int halkaDolulugu() {
+        return Math.min(toplamPuan, 100);
+    }
 }

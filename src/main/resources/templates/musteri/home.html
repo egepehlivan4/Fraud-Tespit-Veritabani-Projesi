@@ -21,9 +21,9 @@
         </section>
     </div>
     <div class="sutun">
-        <section class="kart pastel banka-karti" th:each="k : ${kartlar}" th:classappend="${k.durum() == 'BLOKE'} ? 'bloke'">
-            <div><svg th:replace="~{fragments/layout :: ikon('credit-card')}"></svg>
-                <span class="rozet" th:classappend="${'rozet-' + k.durum()}" th:text="${k.durum()}"></span></div>
+        <section class="kart banka-karti" th:each="k : ${kartlar}" th:classappend="${k.durum() == 'BLOKE'} ? 'bloke'">
+            <div><svg th:replace="~{fragments/layout :: logo('k' + ${k.id()})}"></svg>
+                <span class="rozet" th:classappend="${'rozet-' + k.durum()}" th:text="${@etiket.ad(k.durum())}"></span></div>
             <span class="no" th:text="'•••• •••• •••• ' + ${k.son4()}"></span>
             <span class="etiket" th:text="${k.sahip()}"></span>
         </section>

@@ -8,6 +8,8 @@
       logo(p)      : FraudGuard işareti (p: gradyan id öneki)
       ikon(ad)     : yerel Lucide SVG sprite'ından tek ikon (css/icons/lucide.svg)
       islemSatiri(islem, kartGoster) : işlem satırının içi (baş harfler, ad, kategori + tarih, tutar)
+      sayiKarti(etiket, deger, ikonAdi, renk) : analist/admin ana sayfasındaki sayı kartı
+      cubukListe(satirlar) : yatay çubuk grafik (AdSayi listesi, çoktan aza sıralı)
       asistan      : müşteride bekleyen alarm varsa "Bu işlemi siz mi yaptınız?" penceresi
       flash        : "bilgi" / "hata" mesajları (controller'ın model'e koyduğu)
     Tüm stil static/css/app.css'te; font, ikon ve JS yereldir, hiçbir dosya CDN'den gelmez.
@@ -80,7 +82,7 @@
     <div class="kullanici" sec:authorize="isAuthenticated()">
         <div class="kullanici-ad">
             <strong sec:authentication="principal.adSoyad">Ad Soyad</strong>
-            <span sec:authentication="principal.rolAdi">ROL</span>
+            <span th:text="${@etiket.ad(#authentication.principal.rolAdi)}">Rol</span>
         </div>
         <form method="post" th:action="@{/logout}">
             <button type="submit" title="Çıkış" aria-label="Çıkış"><svg th:replace="~{fragments/layout :: ikon('log-out')}"></svg></button>
@@ -106,6 +108,20 @@
         <span th:if="${islem.durum() == 'REDDEDILDI'}" class="rozet rozet-REDDEDILDI">İade edildi</span>
     </div>
 </div>
+
+<section th:fragment="sayiKarti(etiket, deger, ikonAdi, renk)" class="kart sayi-karti">
+    <span class="sayi-ikon" th:classappend="${renk}"><svg th:replace="~{fragments/layout :: ikon(${ikonAdi})}"></svg></span>
+    <p class="etiket" th:text="${etiket}"></p>
+    <p class="tutar buyuk" th:text="${deger}"></p>
+</section>
+
+<!-- Çubuk uzunluğu ilk (en büyük) satıra orantılıdır; sayı yanda yazdığı için ayrıca eksen yok. -->
+<ul th:fragment="cubukListe(satirlar)" class="cubuklar">
+    <li th:each="s : ${satirlar}">
+        <span th:text="${s.ad()}"></span><strong th:text="${s.adet()}"></strong>
+        <div class="cubuk"><i th:style="|width: ${s.adet() * 100 / satirlar[0].adet()}%|"></i></div>
+    </li>
+</ul>
 
 <!-- Fraud Asistanı (müşteri). "bekleyenler" MusteriAsistanAdvice'tan gelir; ilk alarm sorulur, cevaptan
      sonra açılan sayfada sıradaki sorulur. js/arayuz.js showModal() ile açar: seçim yapılmadan kapanmaz,

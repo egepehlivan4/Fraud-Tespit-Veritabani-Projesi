@@ -35,7 +35,6 @@
     /* ana buton koyu; mavi yalnız odak halkası ve grafikte */
     --vurgu: #17181c;
     --vurgu-koyu: #32343b;
-    --vurgu-zemin: #eff1f4;
     --mavi: #3b9fe6;
 
     /* durum renkleri (yalnız anlam taşırken) */
@@ -133,7 +132,7 @@ strong, b { font-weight: 600; }
     border-radius: var(--r-kart);
     box-shadow: var(--golge);
 }
-table, .form, .senaryolar, .adimlar, .kart.islemler, .kart:has(.islemler) {
+table, .form, .senaryolar, .kart.islemler, .kart:has(.islemler) {
     background: var(--cam-net);
     -webkit-backdrop-filter: var(--cam-bulanik);
     backdrop-filter: var(--cam-bulanik);
@@ -279,7 +278,7 @@ button:focus-visible, .dugme:focus-visible, a:focus-visible {
 
 .birincil { background: var(--vurgu); border-color: var(--vurgu); color: var(--g-0); }
 .birincil:hover { background: var(--vurgu-koyu); border-color: var(--vurgu-koyu); }
-.sessiz { border-color: transparent; background: transparent; color: var(--g-600); height: 28px; padding: 0 var(--b2); }
+.sessiz { border-color: transparent; background: transparent; color: var(--g-700); height: 28px; padding: 0 var(--b2); }
 .sessiz:hover { background: rgba(23, 24, 28, .07); color: var(--g-900); }
 
 /* ---------- formlar: etiket üstte, alan tam genişlikte ---------- */
@@ -403,7 +402,7 @@ td.bos {
 }
 td a { font-weight: 500; }
 
-/* anahtar–değer tablosu (ör. alarm detayı) */
+/* anahtar–değer tablosu (kural formundaki tip açıklamaları) */
 table.ozellik { max-width: 640px; }
 table.ozellik th {
     width: 200px;
@@ -441,14 +440,6 @@ table.ozellik tr:hover > td { background: none; }
 .rozet-BEKLIYOR, .rozet-TEMPO, .rozet-LIMIT_ASIMI { background: var(--sari-zemin); color: var(--sari); }
 /* ONAYLANDI, PASIF: nötr gri (varsayılan) */
 
-/* ---------- ana sayfa açıklama maddeleri ---------- */
-.adimlar {
-    max-width: 720px;
-    margin: 0;
-    padding: var(--b5) var(--b5) var(--b3) var(--b10);
-    color: var(--g-700);
-}
-.adimlar li { margin-bottom: var(--b2); }
 /* ---------- simülatör senaryo satırları ---------- */
 .senaryolar { max-width: 880px; }
 .senaryo {
@@ -468,7 +459,7 @@ table.ozellik tr:hover > td { background: none; }
 .aciklama { max-width: 640px; color: var(--g-600); }
 .aciklama h2 { margin-bottom: var(--b2); }
 
-/* ---------- pastel yüzey: müşterinin bakiye ve banka kartı ---------- */
+/* ---------- pastel yüzey: müşterinin bakiye kartı ---------- */
 .pastel {
     background-color: var(--g-0);
     background-image:
@@ -539,7 +530,7 @@ table.ozellik tr:hover > td { background: none; }
 }
 
 /* ---------- kart ---------- */
-.kart { padding: var(--b5); }
+.kart { padding: var(--b5); --g-500: var(--g-600); }   /* saydam zeminde soluk yazı bir ton koyu */
 .kart h2 { margin-bottom: var(--b4); }
 .etiket { margin: 0; font-size: var(--y12); line-height: 16px; color: var(--g-500); }
 .tutar { font-weight: 700; color: var(--g-900); font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -555,8 +546,24 @@ table.ozellik tr:hover > td { background: none; }
 @media (max-width: 1080px) { .pano-ust, .pano-grafik { grid-template-columns: minmax(0, 1fr); } }
 
 .bakiye { display: flex; flex-direction: column; justify-content: center; }
-.banka-karti { display: flex; flex-direction: column; justify-content: space-between; min-height: 184px; }
-.banka-karti.bloke { background-image: none; background-color: var(--g-100); }
+/* Banka kartı: koyu ve canlı, holografik renk geçişi. Fare üstündeyken hafifçe eğilir ve parlama
+   fareyi izler (js/arayuz.js --ex/--ey açısını, --ix/--iy ışığın yerini yazar). Bloke kart gri ve düzdür. */
+.banka-karti {
+    display: flex; flex-direction: column; justify-content: space-between; min-height: 184px;
+    color: #fff;
+    background:
+        radial-gradient(circle at var(--ix, 15%) var(--iy, 0%), rgba(255, 255, 255, .2), rgba(255, 255, 255, 0) 46%),
+        linear-gradient(115deg, #1546b8, #5a2fd0 32%, #b8297f 60%, #d9503c 80%, #7a35c4);
+    border-color: rgba(255, 255, 255, .35);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 18px 40px rgba(70, 48, 160, .38);
+    transform: perspective(800px) rotateX(var(--ex, 0deg)) rotateY(var(--ey, 0deg));
+    transition: transform .2s ease-out;
+}
+.banka-karti .etiket { color: #fff; }
+.banka-karti .logo { width: 30px; height: 30px; }
+.banka-karti.bloke { color: var(--g-700); background: rgba(226, 229, 236, .9); border: var(--cam-kenar); box-shadow: var(--golge); }
+.banka-karti.bloke .logo { filter: grayscale(1); opacity: .6; }
+.banka-karti.bloke .etiket { color: var(--g-600); }
 .banka-karti div { display: flex; align-items: center; justify-content: space-between; }
 .banka-karti .no { font-size: var(--y20); line-height: 28px; font-weight: 500; letter-spacing: .08em; }
 
@@ -571,6 +578,46 @@ table.ozellik tr:hover > td { background: none; }
 .grafik-aciklama li { display: flex; align-items: center; gap: var(--b2); padding: var(--b1) 0; color: var(--g-600); }
 .grafik-aciklama .tutar { margin-left: auto; font-weight: 500; }
 .nokta { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--g-400); }
+.kart h2 .etiket { margin-left: var(--b1); font-weight: 400; }
+
+/* ---------- analist ve admin ana sayfası ---------- */
+.pano-sayi { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1080px) { .pano-sayi { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sayi-karti .buyuk { margin-bottom: 0; font-size: 28px; line-height: 36px; }
+.sayi-ikon {
+    display: grid; place-items: center;
+    width: 40px; height: 40px; margin-bottom: var(--b3);
+    border-radius: 12px;
+    color: #fff;
+    background: linear-gradient(135deg, var(--r1), var(--r2));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 6px 16px color-mix(in srgb, var(--r2) 40%, transparent);
+}
+.sayi-ikon .ikon { width: 20px; height: 20px; }
+.renk-mavi { --r1: #35b4e8; --r2: #2f6bff; }
+.renk-mor { --r1: #a07bff; --r2: #6d4be0; }
+.renk-pembe { --r1: #ff8fb4; --r2: #d9488f; }
+.renk-nane { --r1: #37cfa6; --r2: #128f7a; }
+.renk-sari { --r1: #f5b04a; --r2: #cf7a12; }
+.renk-kirmizi { --r1: #f0705f; --r2: #b92e20; }
+
+/* yatay çubuk grafik (fragments/layout.html :: cubukListe) */
+.cubuklar { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--b4); }
+.cubuklar li { display: grid; grid-template-columns: 1fr auto; gap: var(--b1) var(--b3); }
+.cubuk { grid-column: 1 / -1; height: 12px; border-radius: 6px; background: rgba(60, 70, 150, .1); }
+.cubuk i {
+    display: block; height: 100%; min-width: 12px; border-radius: 6px;
+    background: linear-gradient(90deg, #2f8bff, #8a6bff);
+    transform-origin: left;
+    animation: uza .6s cubic-bezier(.2, .8, .3, 1) both;
+}
+@keyframes uza { from { transform: scaleX(0); } }
+
+.bos-durum { padding: var(--b6) var(--b4); margin: 0; text-align: center; color: var(--g-600); }
+.bos-durum h2 { margin-bottom: var(--b1); }
+.bos-durum p { margin: 0; }
+.bos-ikon { display: inline-grid; place-items: center; width: 56px; height: 56px; margin-bottom: var(--b3); border-radius: 50%; background: var(--yesil-zemin); color: var(--yesil); }
+.bos-ikon .ikon { width: 26px; height: 26px; }
+
 /* yalnız ekran okuyucuya görünen veri tablosu */
 .gizli { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -607,6 +654,18 @@ table.ozellik tr:hover > td { background: none; }
 .satirlar dd { margin: 0; text-align: right; font-weight: 500; }
 .satirlar .toplam { margin-top: var(--b2); padding-top: var(--b3); border-top: 1px solid rgba(23, 24, 28, .1); }
 .satirlar .toplam dd { font-size: var(--y16); }
+
+/* dairesel risk göstergesi: düşük gri, orta sarı, yüksek kırmızı */
+.gosterge { --risk: var(--g-400); position: relative; width: 148px; height: 148px; margin: var(--b3) auto; }
+.gosterge.orta { --risk: #e0920f; }
+.gosterge.yuksek { --risk: #d23a2b; }
+.gosterge svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.gosterge circle { fill: none; stroke-width: 11; }
+.gosterge .iz { stroke: rgba(23, 24, 28, .09); }
+.gosterge .dolu { stroke: var(--risk); stroke-linecap: round; animation: dol .6s ease-out both; }
+.gosterge div { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.gosterge strong { font-size: 40px; line-height: 44px; font-weight: 700; letter-spacing: -.02em; }
+@keyframes dol { from { stroke-dasharray: 0 100; } }
 
 .oneri h3 { margin-top: var(--b4); }
 .oneri .satirlar { padding: var(--b2) 0; }

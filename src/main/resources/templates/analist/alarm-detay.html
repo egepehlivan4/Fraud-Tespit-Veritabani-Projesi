@@ -14,15 +14,15 @@
     <div class="aksiyon karar-form" th:if="${alarm.durum() == 'BEKLIYOR'}">
         <form method="post" th:action="@{/analist/alarmlar/{id}/karar(id=${alarm.id()})}">
             <input type="hidden" name="karar" value="TEMIZ">
-            <button class="temiz" type="submit">TEMIZ — işlem geçerli</button>
+            <button class="temiz" type="submit">Temiz — işlem geçerli</button>
         </form>
         <form method="post" th:action="@{/analist/alarmlar/{id}/karar(id=${alarm.id()})}">
             <input type="hidden" name="karar" value="FRAUD">
-            <button class="fraud birincil" type="submit" title="Kartı bloke eder, işlemi reddeder ve tutarı hesaba iade eder.">FRAUD — kartı blokla</button>
+            <button class="fraud birincil" type="submit" title="Kartı bloke eder, işlemi reddeder ve tutarı hesaba iade eder.">Fraud — kartı blokla</button>
         </form>
     </div>
 </div>
-<p class="soluk kucuk" th:if="${alarm.durum() == 'BEKLIYOR'}">FRAUD kararı kartı bloke eder, işlemi reddeder ve tutarı hesaba iade eder.</p>
+<p class="soluk kucuk" th:if="${alarm.durum() == 'BEKLIYOR'}">Fraud kararı kartı bloke eder, işlemi reddeder ve tutarı hesaba iade eder.</p>
 
 <div th:replace="~{fragments/layout :: flash}"></div>
 
@@ -39,10 +39,9 @@
             <div><dt>Kart</dt><dd th:text="'•••• ' + ${alarm.kartSon4()}"></dd></div>
             <div><dt>Müşteri teyidi</dt>
                 <dd th:text="${alarm.musteriTeyit() == null ? 'Cevap yok' : (alarm.musteriTeyit() ? 'Onayladı' : 'Reddetti')}"></dd></div>
-            <div><dt>Toplam risk puanı</dt><dd th:text="${alarm.toplamPuan()}"></dd></div>
             <div class="toplam"><dt>Tutar</dt><dd class="tutar" th:text="|${#numbers.formatDecimal(alarm.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></dd></div>
         </dl>
-        <div class="fatura-alt"><span class="rozet" th:classappend="${'rozet-' + alarm.durum()}" th:text="${alarm.durum()}"></span></div>
+        <div class="fatura-alt"><span class="rozet" th:classappend="${'rozet-' + alarm.durum()}" th:text="${@etiket.ad(alarm.durum())}"></span></div>
     </section>
 
     <!-- Fraud Asistanı: kural tabanlı özet; puanlar veritabanından (fn_alarm_aciklama) gelir -->
@@ -50,6 +49,15 @@
         <div class="baslik-satir"><h2>Fraud Asistanı</h2>
             <span class="rozet" th:classappend="${seviye == 'Yüksek' ? 'rozet-FRAUD' : (seviye == 'Orta' ? 'rozet-BEKLIYOR' : '')}"
                   th:text="|${seviye} risk|"></span></div>
+        <!-- Risk göstergesi: halka 100 puanda (Yüksek risk) tam dolar, ortada gerçek puan yazar -->
+        <div class="gosterge" role="img" th:aria-label="|Toplam risk puanı ${alarm.toplamPuan()}|"
+             th:classappend="${seviye == 'Yüksek' ? 'yuksek' : (seviye == 'Orta' ? 'orta' : '')}">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="iz" cx="60" cy="60" r="50"/>
+                <circle class="dolu" cx="60" cy="60" r="50" pathLength="100" th:attr="stroke-dasharray=|${alarm.halkaDolulugu()} 100|"/>
+            </svg>
+            <div aria-hidden="true"><strong th:text="${alarm.toplamPuan()}"></strong><span class="etiket">risk puanı</span></div>
+        </div>
         <h3>Tetiklenen kurallar</h3>
         <dl class="satirlar">
             <div th:each="k : ${aciklama}">
@@ -60,7 +68,7 @@
         <h3>Müşterinin geçmişi</h3>
         <dl class="satirlar">
             <div><dt>Diğer alarmları</dt><dd th:text="${gecmis.alarmSayisi()}"></dd></div>
-            <div><dt>Bunlardan FRAUD</dt><dd th:text="${gecmis.fraudSayisi()}"></dd></div>
+            <div><dt>Bunlardan Fraud</dt><dd th:text="${gecmis.fraudSayisi()}"></dd></div>
         </dl>
         <p class="not">Bu bir öneridir, kararı analist verir.</p>
     </section>

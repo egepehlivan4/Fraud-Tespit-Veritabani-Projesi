@@ -1,7 +1,7 @@
 # İster Kontrolü — BMT-311 FraudGuard (Fraud Tespit Sistemi)
 
 Her ister için: nasıl sağlandığı ve kanıtı (dosya / ekran / test).
-`scripts/demo-reset.sh` sonrası `mvn test` → 9 test sınıfı, 67 test, 0 hata.
+`scripts/demo-reset.sh` sonrası `mvn test` → 10 test sınıfı, 81 test, 0 hata.
 
 ## Özet tablo
 
@@ -34,7 +34,7 @@ Kart yönetim ekranı yoktur; kart, müşteri eklenince otomatik açılır ve fr
 
 | Procedure | Ne yapar | Ekran | Java | Test |
 |---|---|---|---|---|
-| `sp_alarm_karar(alarm, analist, karar)` | Yalnız ANALIST/ADMIN ve yalnız BEKLIYOR alarm (kapalıysa "Alarm N için zaten karar verilmiş (X)", yoksa "Alarm N bulunamadı"); alarmı FRAUD/TEMIZ kapatır. FRAUD: kart BLOKE, işlem REDDEDILDI, tutar bir kez iade (`fn_fraud_sonucu_uygula`) | Analist → Alarm detay → "TEMIZ" / "FRAUD" | `AlarmRepository.karar` | `analistKarari_*`, `kapaliAlarmKarariDegistirilemez`, `olmayanAlarmaKararVerilemez`, `fraudSonucuIkiKezUygulansaBileParaBirKezIadeEdilir`, `analistAyniFraudKarariniTekrarGonderir_*`, `musteriBenYapmadimDedikSonraAnalistFraudDer_*` |
+| `sp_alarm_karar(alarm, analist, karar)` | Yalnız ANALIST/ADMIN ve yalnız BEKLIYOR alarm (kapalıysa "Alarm N için zaten karar verilmiş (X)", yoksa "Alarm N bulunamadı"); alarmı FRAUD/TEMIZ kapatır. FRAUD: kart BLOKE, işlem REDDEDILDI, tutar bir kez iade (`fn_fraud_sonucu_uygula`) | Analist → Alarm detay → "Temiz" / "Fraud" | `AlarmRepository.karar` | `analistKarari_*`, `kapaliAlarmKarariDegistirilemez`, `olmayanAlarmaKararVerilemez`, `fraudSonucuIkiKezUygulansaBileParaBirKezIadeEdilir`, `analistAyniFraudKarariniTekrarGonderir_*`, `musteriBenYapmadimDedikSonraAnalistFraudDer_*` |
 | `sp_musteri_teyit(alarm, kullanici, onay)` | Yalnız kendi ve BEKLIYOR alarmı (IDOR koruması). "Ben yaptım" → TEMIZ; "Ben yapmadım" → FRAUD + blok + iade | Müşteri → Fraud Asistanı penceresi (Evet / Hayır) ve Onay Bekleyenler | `AlarmRepository.teyitEt` | `musteriTeyidi_*`, `RolYetkiTest.musteri_baskasininAlarminiYanitlayamaz_IDOR` |
 
 ## 6) Trigger'lar (3)
@@ -65,8 +65,8 @@ HIZ (10 dakikada eşik kadar işlem), IMKANSIZ_SEYAHAT (önceki işlemin şehrin
 | Rol | Demo kullanıcı | Ekranlar |
 |---|---|---|
 | MUSTERI | ayse@, mehmet@, zeynep@demo.com | Ana sayfa (bakiye, kartlar, harcama grafikleri, son 5 işlem), her sayfada Fraud Asistanı penceresi (bekleyen alarm varsa), Harcama Yap, İşlemlerim, Onay Bekleyenler |
-| ANALIST | analist@demo.com | Ana sayfa, Alarmlar (+ detay ve karar), Raporlar |
-| ADMIN | admin@demo.com | Ana sayfa; Yönetim: Kullanıcılar, İşyerleri, Kurallar, İşlem Simülatörü; Analiz: Alarmlar, Raporlar |
+| ANALIST | analist@demo.com | Ana sayfa (alarm sayıları, günlük işlem ve kural grafikleri, en riskli 5 bekleyen alarm), Alarmlar (+ detay ve karar), Raporlar |
+| ADMIN | admin@demo.com | Ana sayfa (kullanıcı, işyeri, aktif kural, bugünkü işlem sayısı, şehir grafiği); Yönetim: Kullanıcılar, İşyerleri, Kurallar, İşlem Simülatörü; Analiz: Alarmlar, Raporlar |
 
 Giriş sonrası `RoleBasedSuccessHandler` rolün ana sayfasına yönlendirir. Yanlış rolle URL'e gidilirse
 "Bu sayfaya erişim yetkiniz yok (403)" sayfası gelir. Şifreler 1234.
@@ -77,16 +77,21 @@ Giriş sonrası `RoleBasedSuccessHandler` rolün ana sayfasına yönlendirir. Ya
 |---|---|---|
 | `fn_alarm_aciklama(alarm_id)` | Alarmın kural kırılımı (kural, puan, açıklama) | Analist → Alarm detay → Fraud Asistanı kartı (Tetiklenen kurallar) |
 | `fn_rapor_sehir_kategori(bas, bit)` | Şehir × kategori: işlem, alarm, fraud sayısı, alarm oranı | Analist → Raporlar (tablo, tarih filtresi) |
-| Alarm listesi (çoklu JOIN, durum filtresi) | Bekleyenler üstte, puana göre | Analist → Alarmlar |
+| Alarm listesi (çoklu JOIN, durum filtresi) | Bekleyenler üstte, puana göre | Analist → Alarmlar; Ana sayfa (en riskli 5 bekleyen) |
 | Müşterinin işlem geçmişi (kart + tarih filtresi, sayfalama) | Müşterinin kendi işlemleri | Müşteri → İşlemlerim, Ana sayfa (son 5 işlem); Alarm detay → Müşterinin Son İşlemleri |
 | Onay bekleyen alarmlar (`alarm` + `islem` + `kart` + `hesap`, durum = BEKLIYOR) | Müşterinin cevap bekleyen alarmları | Müşteri → her sayfada Fraud Asistanı penceresi (`MusteriAsistanAdvice`), Onay Bekleyenler |
 | Aylık harcama (`IslemRepository.aylikHarcama`, `GROUP BY` ay, yalnız ONAYLANDI) | Müşterinin ay ay harcaması ve işlem sayısı | Müşteri → Ana sayfa: çubuk grafik, "bu ayki" kartları |
 | Kategori dağılımı (`IslemRepository.kategoriDagilimi`, `GROUP BY` kategori, yalnız ONAYLANDI) | Müşterinin kategoriye göre harcaması | Müşteri → Ana sayfa: halka grafik |
 | Diğer alarmlar (`AlarmRepository.digerAlarmlar`, `COUNT ... FILTER`) | Müşterinin incelenen alarm dışındaki tüm alarmları ve FRAUD sayısı | Analist → Alarm detay → Fraud Asistanı kartı |
+| Alarm sayıları (`RaporRepository.alarmSayilari`, `COUNT/SUM ... FILTER`) | Bekleyen, toplam, FRAUD sayısı; kararı verilmiş alarmların işlem tutarı | Analist → Ana sayfa: sayı kartları |
+| Son 30 gün (`RaporRepository.sonOtuzGun`, `generate_series` + `LEFT JOIN`) | Gün gün işlem sayısı ve tutarı (boş günler 0; reddedilenler dahil) | Analist → Ana sayfa: çizgi grafik |
+| Kural dağılımı (`RaporRepository.kuralDagilimi`, `GROUP BY` kural) | Her kuralın tetiklenme sayısı (alarm açmayan işlemler dahil) | Analist → Ana sayfa: çubuk grafik |
+| Sistem sayıları (`RaporRepository.sistemSayilari`) | Kullanıcı, işyeri, aktif kural, bugünkü işlem sayısı | Admin → Ana sayfa: sayı kartları |
+| Şehir dağılımı (`RaporRepository.sehirDagilimi`, `GROUP BY` şehir) | İşyerinin şehrine göre işlem sayısı | Admin → Ana sayfa: çubuk grafik |
 
 ## Doğrulama
 
-- `scripts/demo-reset.sh` → `mvn test`: 67 test geçer (`RegresyonSenaryoTest` 18, `CrudTest` 17, `FraudAsistaniTest` 9, `HarcamaGrafikTest` 4, `RolYetkiTest` 6, `GorunumKurallariTest` 6,
+- `scripts/demo-reset.sh` → `mvn test`: 81 test geçer (`RegresyonSenaryoTest` 18, `CrudTest` 17, `FraudAsistaniTest` 9, `AnaSayfaPanoTest` 10, `HarcamaGrafikTest` 4, `RolYetkiTest` 6, `GorunumKurallariTest` 10,
   `VeriHatasiCozumleyiciTest` 3, `MusteriIslemServiceTest` 2, `AdminSimulatorServiceTest` 2).
 - `psql -d frauddb -f db/demo_test.sql`: arayüz akışının SQL hâli (sonunda ROLLBACK). Ayşe'nin kartı AKTIF olmalı:
   `scripts/demo-reset.sh`'tan sonra, arayüz demosundan önce çalıştırın.

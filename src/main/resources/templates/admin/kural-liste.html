@@ -27,7 +27,7 @@
             <a class="dugme sessiz" th:href="@{/admin/kurallar/{id}/duzenle(id=${k.id()})}">Düzenle</a>
             <form method="post" th:action="@{/admin/kurallar/{id}/sil(id=${k.id()})}"
                   onsubmit="return confirm('Bu kuralı silmek/pasif yapmak istediğinize emin misiniz?');">
-                <button class="sessiz tehlike-yazi" type="submit">Sil</button>
+                <button class="sessiz" type="submit">Sil</button>
             </form>
         </td>
     </tr>

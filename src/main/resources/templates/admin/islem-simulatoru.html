@@ -42,7 +42,7 @@
         <label>Kart
             <select name="kartId" required>
                 <option th:each="k : ${kartlar}" th:value="${k.id()}"
-                        th:text="${k.sahip()} + ' •••• ' + ${k.son4()} + ' (' + ${k.durum()} + ')'"></option>
+                        th:text="${k.sahip()} + ' •••• ' + ${k.son4()} + ' (' + ${@etiket.ad(k.durum())} + ')'"></option>
             </select>
         </label>
         <label>İşyeri

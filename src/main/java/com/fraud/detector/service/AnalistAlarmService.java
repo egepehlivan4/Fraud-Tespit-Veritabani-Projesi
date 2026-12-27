@@ -16,6 +16,7 @@ import java.util.Optional;
 public class AnalistAlarmService {
 
     private static final int BAGLAM_ISLEM_SAYISI = 10;
+    private static final int ANA_SAYFA_ALARM_SAYISI = 5;
 
     private final AlarmRepository alarmRepository;
     private final IslemRepository islemRepository;
@@ -27,6 +28,11 @@ public class AnalistAlarmService {
 
     public List<AlarmOzet> listele(String durumFiltre) {
         return alarmRepository.listele(durumFiltre);
+    }
+
+    /** Ana sayfa: en yuksek puanli 5 bekleyen alarm (liste sorgusu zaten puana gore sirali gelir). */
+    public List<AlarmOzet> enRiskliBekleyenler() {
+        return alarmRepository.listele("BEKLIYOR").stream().limit(ANA_SAYFA_ALARM_SAYISI).toList();
     }
 
     public Optional<AlarmDetay> detay(int alarmId) {

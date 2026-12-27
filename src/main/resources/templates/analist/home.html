@@ -12,15 +12,54 @@
     <div class="aksiyon"><a class="dugme birincil" th:href="@{/analist/alarmlar(durum='BEKLIYOR')}"><svg th:replace="~{fragments/layout :: ikon('shield-alert')}"></svg>Bekleyen alarmlar</a></div>
 </div>
 
-<!-- Kenar menüdeki bağlantılar burada tekrarlanmaz. -->
-<section>
-    <h2>İş akışı</h2>
-    <ul class="adimlar">
-        <li>Bekleyen alarmlar puana göre sıralanır; en riskli olan en üsttedir.</li>
-        <li>Alarm detayında Fraud Asistanı kartını (risk seviyesi, tetiklenen kurallar) ve müşterinin son işlemlerini inceleyin.</li>
-        <li><strong>FRAUD</strong> kararı kartı bloke eder ve tutarı iade eder; <strong>TEMİZ</strong> kararı alarmı kapatır.</li>
-    </ul>
+<div class="pano pano-sayi">
+    <section th:replace="~{fragments/layout :: sayiKarti('Bekleyen alarm', ${sayilar.bekleyen()}, 'shield-alert', 'renk-sari')}"></section>
+    <section th:replace="~{fragments/layout :: sayiKarti('Toplam alarm', ${sayilar.toplam()}, 'bell', 'renk-mavi')}"></section>
+    <section th:replace="~{fragments/layout :: sayiKarti('Fraud kararı', ${sayilar.fraud()}, 'shield-check', 'renk-kirmizi')}"></section>
+    <section th:replace="~{fragments/layout :: sayiKarti('İncelenen tutar', ${#numbers.formatDecimal(sayilar.incelenenTutar(), 1, 'POINT', 2, 'COMMA') + ' ₺'}, 'receipt-text', 'renk-mor')}"></section>
+</div>
+
+<!-- Çizgi grafik: js/grafikler.js sayıları gizli listenin data-deger alanlarından okur. -->
+<div class="pano pano-grafik">
+    <section class="kart">
+        <h2>Günlük işlem tutarı <span class="etiket">son 30 gün</span></h2>
+        <div class="grafik"><canvas id="gunluk-grafik" aria-hidden="true"></canvas></div>
+        <ul class="gizli" id="gunluk-veri">
+            <li th:each="g : ${gunler}" th:with="ad=${#temporals.format(g.gun(), 'dd MMM')}"
+                th:attr="data-ad=${ad},data-deger=${g.toplam()},data-adet=${g.adet()}"
+                th:text="|${ad}: ${g.adet()} işlem, ${#numbers.formatDecimal(g.toplam(), 1, 'POINT', 2, 'COMMA')} ₺|"></li>
+        </ul>
+    </section>
+    <section class="kart">
+        <h2>Kural dağılımı <span class="etiket">tetiklenme sayısı</span></h2>
+        <ul th:replace="~{fragments/layout :: cubukListe(${kuralDagilimi})}"></ul>
+        <p class="bos-durum" th:if="${kuralDagilimi.isEmpty()}">Henüz tetiklenen kural yok.</p>
+    </section>
+</div>
+
+<section class="kart" th:if="${enRiskliler.isEmpty()}">
+    <div class="bos-durum">
+        <span class="bos-ikon"><svg th:replace="~{fragments/layout :: ikon('shield-check')}"></svg></span>
+        <h2 th:text="${sayilar.toplam() == 0 ? 'Henüz alarm yok' : 'Bekleyen alarm yok'}"></h2>
+        <p th:text="${sayilar.toplam() == 0 ? 'Bir işlemin risk puanı alarm eşiğine ulaşınca burada görünür.' : 'Tüm alarmlar karara bağlandı.'}"></p>
+    </div>
+</section>
+<section class="bolum" th:unless="${enRiskliler.isEmpty()}">
+    <h2>En riskli bekleyen alarmlar</h2>
+    <table>
+        <tr><th>Id</th><th>Tarih</th><th>Müşteri</th><th>İşyeri</th><th class="sayi">Tutar</th><th class="sayi">Puan</th></tr>
+        <tr th:each="a : ${enRiskliler}" th:attr="data-href=@{/analist/alarmlar/{id}(id=${a.id()})}">
+            <td><a th:href="@{/analist/alarmlar/{id}(id=${a.id()})}" th:text="${'#' + a.id()}"></a></td>
+            <td th:text="${#temporals.format(a.tarih(), 'dd MMM yyyy, HH:mm')}"></td>
+            <td th:text="${a.sahip()}"></td>
+            <td th:text="${a.isyeriAdi()}"></td>
+            <td class="sayi tutar" th:text="|${#numbers.formatDecimal(a.tutar(), 1, 'POINT', 2, 'COMMA')} ₺|"></td>
+            <td class="sayi tutar" th:text="${a.toplamPuan()}"></td>
+        </tr>
+    </table>
 </section>
 </main>
+<script th:src="@{/js/vendor/chart.umd.min.js}" defer></script>
+<script th:src="@{/js/grafikler.js}" defer></script>
 </body>
 </html>
